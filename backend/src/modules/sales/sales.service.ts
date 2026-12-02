@@ -240,6 +240,7 @@ class SalesService {
         paymentMethod: query.payment_method,
         from: query.from,
         to: query.to,
+        search: query.search,
       },
       page
     );
