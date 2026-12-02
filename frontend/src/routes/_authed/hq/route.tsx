@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { ConsoleShell } from '@/components/common/ConsoleShell';
+import { HqLayout } from '@/consoles/hq/HqLayout';
 import { store } from '@/store';
 
 /** HQ console. Outlet users are sent to their own outlet. */
@@ -10,5 +10,5 @@ export const Route = createFileRoute('/_authed/hq')({
       throw redirect({ to: '/outlet/$outletSlug/pos', params: { outletSlug: outlet.slug } });
     }
   },
-  component: () => <ConsoleShell console="hq" title="OutletPOS HQ" />,
+  component: HqLayout,
 });
