@@ -127,12 +127,6 @@ export const useScan = (outletSlug: string, add: (item: OutletAssignment) => voi
   };
 };
 
-/** The outlet name for the receipt header: the signed-in outlet user's own outlet, else the slug. */
-export const useOutletName = (outletSlug: string) => {
-  const outlet = useAppSelector((state) => state.auth.user?.outlet);
-  return outlet && outlet.slug === outletSlug ? outlet.name : outletSlug;
-};
-
 /** What the signed-in outlet user own outlet is doing, from the session. Null means not known (an HQ user). */
 export const useOutletStatus = (outletSlug: string): OutletStatus | null => {
   const outlet = useAppSelector((state) => state.auth.user?.outlet);

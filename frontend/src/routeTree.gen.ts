@@ -25,6 +25,8 @@ import { Route as AuthedHqOutletsOutletSlugIndexRouteImport } from './routes/_au
 import { Route as AuthedHqProductsProductSlugIndexRouteImport } from './routes/_authed/hq/products/$productSlug/index'
 import { Route as AuthedHqUsersUsernameIndexRouteImport } from './routes/_authed/hq/users/$username/index'
 import { Route as AuthedOutletOutletSlugPosIndexRouteImport } from './routes/_authed/outlet.$outletSlug/pos/index'
+import { Route as AuthedOutletOutletSlugSalesIndexRouteImport } from './routes/_authed/outlet.$outletSlug/sales/index'
+import { Route as AuthedOutletOutletSlugSalesReceiptNoIndexRouteImport } from './routes/_authed/outlet.$outletSlug/sales/$receiptNo/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -110,6 +112,18 @@ const AuthedOutletOutletSlugPosIndexRoute =
     path: '/pos/',
     getParentRoute: () => AuthedOutletOutletSlugRouteRoute,
   } as any)
+const AuthedOutletOutletSlugSalesIndexRoute =
+  AuthedOutletOutletSlugSalesIndexRouteImport.update({
+    id: '/sales/',
+    path: '/sales/',
+    getParentRoute: () => AuthedOutletOutletSlugRouteRoute,
+  } as any)
+const AuthedOutletOutletSlugSalesReceiptNoIndexRoute =
+  AuthedOutletOutletSlugSalesReceiptNoIndexRouteImport.update({
+    id: '/sales/$receiptNo/',
+    path: '/sales/$receiptNo/',
+    getParentRoute: () => AuthedOutletOutletSlugRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -127,6 +141,8 @@ export interface FileRoutesByFullPath {
   '/hq/products/$productSlug/': typeof AuthedHqProductsProductSlugIndexRoute
   '/hq/users/$username/': typeof AuthedHqUsersUsernameIndexRoute
   '/outlet/$outletSlug/pos/': typeof AuthedOutletOutletSlugPosIndexRoute
+  '/outlet/$outletSlug/sales/': typeof AuthedOutletOutletSlugSalesIndexRoute
+  '/outlet/$outletSlug/sales/$receiptNo/': typeof AuthedOutletOutletSlugSalesReceiptNoIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -144,6 +160,8 @@ export interface FileRoutesByTo {
   '/hq/products/$productSlug': typeof AuthedHqProductsProductSlugIndexRoute
   '/hq/users/$username': typeof AuthedHqUsersUsernameIndexRoute
   '/outlet/$outletSlug/pos': typeof AuthedOutletOutletSlugPosIndexRoute
+  '/outlet/$outletSlug/sales': typeof AuthedOutletOutletSlugSalesIndexRoute
+  '/outlet/$outletSlug/sales/$receiptNo': typeof AuthedOutletOutletSlugSalesReceiptNoIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -163,6 +181,8 @@ export interface FileRoutesById {
   '/_authed/hq/products/$productSlug/': typeof AuthedHqProductsProductSlugIndexRoute
   '/_authed/hq/users/$username/': typeof AuthedHqUsersUsernameIndexRoute
   '/_authed/outlet/$outletSlug/pos/': typeof AuthedOutletOutletSlugPosIndexRoute
+  '/_authed/outlet/$outletSlug/sales/': typeof AuthedOutletOutletSlugSalesIndexRoute
+  '/_authed/outlet/$outletSlug/sales/$receiptNo/': typeof AuthedOutletOutletSlugSalesReceiptNoIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -182,6 +202,8 @@ export interface FileRouteTypes {
     | '/hq/products/$productSlug/'
     | '/hq/users/$username/'
     | '/outlet/$outletSlug/pos/'
+    | '/outlet/$outletSlug/sales/'
+    | '/outlet/$outletSlug/sales/$receiptNo/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -199,6 +221,8 @@ export interface FileRouteTypes {
     | '/hq/products/$productSlug'
     | '/hq/users/$username'
     | '/outlet/$outletSlug/pos'
+    | '/outlet/$outletSlug/sales'
+    | '/outlet/$outletSlug/sales/$receiptNo'
   id:
     | '__root__'
     | '/'
@@ -217,6 +241,8 @@ export interface FileRouteTypes {
     | '/_authed/hq/products/$productSlug/'
     | '/_authed/hq/users/$username/'
     | '/_authed/outlet/$outletSlug/pos/'
+    | '/_authed/outlet/$outletSlug/sales/'
+    | '/_authed/outlet/$outletSlug/sales/$receiptNo/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -340,6 +366,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedOutletOutletSlugPosIndexRouteImport
       parentRoute: typeof AuthedOutletOutletSlugRouteRoute
     }
+    '/_authed/outlet/$outletSlug/sales/': {
+      id: '/_authed/outlet/$outletSlug/sales/'
+      path: '/sales'
+      fullPath: '/outlet/$outletSlug/sales/'
+      preLoaderRoute: typeof AuthedOutletOutletSlugSalesIndexRouteImport
+      parentRoute: typeof AuthedOutletOutletSlugRouteRoute
+    }
+    '/_authed/outlet/$outletSlug/sales/$receiptNo/': {
+      id: '/_authed/outlet/$outletSlug/sales/$receiptNo/'
+      path: '/sales/$receiptNo'
+      fullPath: '/outlet/$outletSlug/sales/$receiptNo/'
+      preLoaderRoute: typeof AuthedOutletOutletSlugSalesReceiptNoIndexRouteImport
+      parentRoute: typeof AuthedOutletOutletSlugRouteRoute
+    }
   }
 }
 
@@ -373,11 +413,17 @@ const AuthedHqRouteRouteWithChildren = AuthedHqRouteRoute._addFileChildren(
 
 interface AuthedOutletOutletSlugRouteRouteChildren {
   AuthedOutletOutletSlugPosIndexRoute: typeof AuthedOutletOutletSlugPosIndexRoute
+  AuthedOutletOutletSlugSalesIndexRoute: typeof AuthedOutletOutletSlugSalesIndexRoute
+  AuthedOutletOutletSlugSalesReceiptNoIndexRoute: typeof AuthedOutletOutletSlugSalesReceiptNoIndexRoute
 }
 
 const AuthedOutletOutletSlugRouteRouteChildren: AuthedOutletOutletSlugRouteRouteChildren =
   {
     AuthedOutletOutletSlugPosIndexRoute: AuthedOutletOutletSlugPosIndexRoute,
+    AuthedOutletOutletSlugSalesIndexRoute:
+      AuthedOutletOutletSlugSalesIndexRoute,
+    AuthedOutletOutletSlugSalesReceiptNoIndexRoute:
+      AuthedOutletOutletSlugSalesReceiptNoIndexRoute,
   }
 
 const AuthedOutletOutletSlugRouteRouteWithChildren =
