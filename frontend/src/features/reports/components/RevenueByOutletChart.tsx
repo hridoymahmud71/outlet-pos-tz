@@ -1,10 +1,18 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, Cell, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatMoney } from '@/lib/format';
-import type { RevenueByOutlet } from '@/types/api';
+import type { OtherOutlets, OutletRevenue } from '../topOutlets';
 
-/** Revenue of each outlet as bars. Presentational: the exact numbers are in the table beside it. */
-export function RevenueByOutletChart({ report }: { report: RevenueByOutlet }) {
-  const rows = report.outlets.map((outlet) => ({ name: outlet.outlet_name, revenue: Number(outlet.revenue) }));
+interface Props {
+  top: OutletRevenue[];
+  others: OtherOutlets | null;
+}
+
+/** Revenue of the top outlets as bars, plus one grey bar for the rest. Presentational. */
+export function RevenueByOutletChart({ top, others }: Props) {
+  const rows = [
+    ...top.map((outlet) => ({ name: outlet.outlet_name, revenue: Number(outlet.revenue), other: false })),
+    ...(others ? [{ name: `Other outlets (${others.count})`, revenue: Number(others.revenue), other: true }] : []),
+  ];
   return (
     <div role="img" aria-label="Bar chart of revenue by outlet" className="h-64">
       <ResponsiveContainer width="100%" height="100%">
@@ -20,7 +28,11 @@ export function RevenueByOutletChart({ report }: { report: RevenueByOutlet }) {
             formatter={(value) => formatMoney(Number(value))}
             contentStyle={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
           />
-          <Bar dataKey="revenue" name="Revenue" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="revenue" name="Revenue" radius={[4, 4, 0, 0]}>
+            {rows.map((row) => (
+              <Cell key={row.name} fill={row.other ? 'var(--color-muted)' : 'var(--color-primary)'} />
+            ))}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>

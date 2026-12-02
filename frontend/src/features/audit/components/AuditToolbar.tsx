@@ -3,6 +3,9 @@ import { Select } from '@/components/ui/Select';
 import { AUDIT_EVENTS } from '../events';
 import { isBackwards, type AuditFilters } from '../schemas';
 
+/** Not a slug (slugs have no underscores), so it can never clash with an outlet. */
+const HQ_OPTION = '__hq__';
+
 interface Props {
   filters: AuditFilters;
   onFilters: (patch: Partial<AuditFilters>) => void;
@@ -34,11 +37,17 @@ export function AuditToolbar({ filters, onFilters }: Props) {
         </Select>
         <Select
           label="Outlet"
-          className="w-48"
-          value={filters.outlet ?? ''}
-          onChange={(event) => onFilters({ outlet: event.target.value || undefined })}
+          className="w-56"
+          value={filters.hq ? HQ_OPTION : (filters.outlet ?? '')}
+          onChange={(event) => {
+            const value = event.target.value;
+            // Head office is not an outlet, so it has its own filter; the two never combine.
+            if (value === HQ_OPTION) onFilters({ hq: 'yes', outlet: undefined });
+            else onFilters({ hq: undefined, outlet: value || undefined });
+          }}
         >
-          <option value="">All outlets</option>
+          <option value="">All outlets and head office</option>
+          <option value={HQ_OPTION}>Head office (HQ)</option>
           {outlets.data?.items.map((outlet) => (
             <option key={outlet.slug} value={outlet.slug}>
               {outlet.name}

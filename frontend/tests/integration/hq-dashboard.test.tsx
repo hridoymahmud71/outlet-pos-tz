@@ -112,6 +112,75 @@ describe('HQ dashboard', () => {
     expect((to - from) / 86_400_000 + 1).toBe(14);
   });
 
+  describe('with more than five outlets', () => {
+    const many = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf'].map((name, index) => ({
+      outlet_slug: name.toLowerCase(),
+      outlet_name: name,
+      revenue: `${(7 - index) * 1000}.00`,
+      units: 7 - index,
+    }));
+
+    const manyReplies = () => {
+      const summarised: string[] = [];
+      server.use(
+        http.get('*/api/v1/reports/revenue-by-outlet', () =>
+          ok({ ...revenue, total_revenue: '28000.00', total_units: 28, outlets: many })
+        ),
+        http.get('*/api/v1/reports/top-products', () =>
+          ok({
+            ...top,
+            outlets: many.map((outlet) => ({
+              outlet_slug: outlet.outlet_slug,
+              outlet_name: outlet.outlet_name,
+              products: [],
+            })),
+          })
+        ),
+        http.get('*/api/v1/outlets/:slug/reports/summary', ({ params }) => {
+          summarised.push(String(params.slug));
+          return ok(summary(String(params.slug), String(params.slug)));
+        })
+      );
+      return summarised;
+    };
+
+    it('draws only the five best outlets and adds the rest up in one row', async () => {
+      manyReplies();
+      await openDashboard();
+      const table = within(await screen.findByRole('table', { name: 'Revenue by outlet' }));
+      expect(table.getAllByRole('row')).toHaveLength(1 + 5 + 1); // header, five outlets, one "other" row
+      expect(table.getByText('Alpha')).toBeInTheDocument();
+      expect(table.queryByText('Foxtrot')).not.toBeInTheDocument();
+      const others = within(table.getByText('Other outlets (2)').closest('tr')!);
+      expect(others.getByText('3')).toBeInTheDocument(); // units: 2 + 1
+      // Every section says it shows the top five, so nobody mistakes it for the full list.
+      expect(screen.getByText(/Top 5 outlets by revenue in this period\. The other 2 are added up/)).toBeInTheDocument();
+      expect(screen.getByText(/Top 5 outlets by revenue in this period \(2 more not drawn\)/)).toBeInTheDocument();
+      expect(screen.getByText(/For the top 5 outlets by revenue/)).toBeInTheDocument();
+    });
+
+    it('shows best sellers and loads daily revenue for the five best outlets only', async () => {
+      const summarised = manyReplies();
+      await openDashboard();
+      await screen.findByRole('table', { name: 'Revenue by outlet' });
+      await waitFor(() => expect(summarised).toHaveLength(5));
+      expect([...summarised].sort()).toEqual(['alpha', 'bravo', 'charlie', 'delta', 'echo']);
+      const panels = await screen.findAllByRole('heading', { level: 4 });
+      expect(panels.map((heading) => heading.textContent)).toEqual(['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo']);
+    });
+
+    it('still says "top 5" with five outlets or fewer, but never mentions outlets left out', async () => {
+      replies();
+      await openDashboard();
+      await screen.findByRole('table', { name: 'Revenue by outlet' });
+      // The revenue and the daily chart sections both say it; the best-sellers section words it differently.
+      expect(screen.getAllByText('Top 5 outlets by revenue in this period.')).toHaveLength(2);
+      expect(screen.getByText('For the top 5 outlets by revenue in this period.')).toBeInTheDocument();
+      expect(screen.queryByText(/added up as/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/more not drawn/)).not.toBeInTheDocument();
+    });
+  });
+
   it('recomputes on the server when Refresh is pressed', async () => {
     const calls = replies();
     await openDashboard();

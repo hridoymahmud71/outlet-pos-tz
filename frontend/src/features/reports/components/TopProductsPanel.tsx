@@ -1,11 +1,18 @@
 import { formatMoney } from '@/lib/format';
 import type { TopProductsByOutlet } from '@/types/api';
 
-/** The best sellers of every outlet, one small table each. Presentational. */
-export function TopProductsPanel({ report }: { report: TopProductsByOutlet }) {
+interface Props {
+  report: TopProductsByOutlet;
+  /** Only these outlets are shown, in this order (the dashboard's top outlets by revenue). */
+  outletSlugs: string[];
+}
+
+/** The best sellers of the shown outlets, one small table each. Presentational. */
+export function TopProductsPanel({ report, outletSlugs }: Props) {
+  const shown = outletSlugs.flatMap((slug) => report.outlets.filter((outlet) => outlet.outlet_slug === slug));
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      {report.outlets.map((outlet) => (
+      {shown.map((outlet) => (
         <section key={outlet.outlet_slug} className="card p-4">
           <h4 className="mb-2 font-medium">{outlet.outlet_name}</h4>
           {outlet.products.length === 0 ? (

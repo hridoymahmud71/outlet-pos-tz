@@ -9,6 +9,7 @@ export const auditSearchSchema = z.object({
   page: z.coerce.number().int().min(1).optional().catch(undefined),
   event_type: z.enum(EVENT_TYPES).optional().catch(undefined),
   outlet: z.string().optional().catch(undefined),
+  hq: z.literal('yes').optional().catch(undefined),
   from: day.optional().catch(undefined),
   to: day.optional().catch(undefined),
 });
