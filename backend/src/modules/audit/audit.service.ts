@@ -30,7 +30,7 @@ const startOfNextDay = (day?: string) => {
 };
 
 class AuditService {
-  private async run(query: ListAuditQuery, outletId?: number) {
+  private async run(query: ListAuditQuery, outletId?: number | null) {
     const page = toPageParams(query);
     const { rows, count } = await auditRepository.list(
       {
@@ -49,8 +49,12 @@ class AuditService {
     };
   }
 
-  /** HQ: every outlet, optionally narrowed with ?outlet=slug (404 if unknown). */
+  /**
+   * HQ: every outlet and head office, optionally narrowed with ?outlet=slug (404 if unknown)
+   * or ?hq=yes (only events that belong to no outlet).
+   */
   async listAll(query: ListAuditQuery) {
+    if (query.hq === 'yes') return this.run(query, null);
     const outlet = query.outlet
       ? await outletsService.getBySlugOrFail(query.outlet)
       : undefined;

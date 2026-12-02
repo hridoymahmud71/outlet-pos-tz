@@ -25,7 +25,8 @@ class AuditRepository {
 
   list(
     filter: {
-      outletId?: number;
+      /** null = only events that belong to no outlet (head office). */
+      outletId?: number | null;
       eventType?: string;
       entityType?: string;
       entityId?: string;

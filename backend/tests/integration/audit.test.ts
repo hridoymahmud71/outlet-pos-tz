@@ -244,6 +244,26 @@ describe('events and audit log', () => {
       expect(page.body.meta.totalItems).toBeGreaterThan(2);
     });
 
+    it('shows only head-office events with hq=yes, and not together with an outlet', async () => {
+      const product = await newProduct();
+      const hqOnly = await auditFor({ hq: 'yes' });
+      expect(hqOnly.length).toBeGreaterThan(0);
+      expect(hqOnly.every((e) => e.outlet === null)).toBe(true);
+      expect(hqOnly.some((e) => e.event_type === EVENT.PRODUCT_CREATED && e.entity_id === product.slug)).toBe(true);
+      // Outlet events (an assignment, a sale) are not in the head-office list.
+      expect(hqOnly.some((e) => e.event_type === EVENT.OUTLET_PRODUCT_ASSIGNED)).toBe(false);
+      await api()
+        .get('/api/v1/audit-logs')
+        .query({ hq: 'yes', outlet: outlet.slug })
+        .set(bearer(admin.token))
+        .expect(400);
+      await api()
+        .get('/api/v1/audit-logs')
+        .query({ hq: 'no' })
+        .set(bearer(admin.token))
+        .expect(400);
+    });
+
     it('rejects bad filters, unknown outlets and callers without audit.view_all', async () => {
       await api()
         .get('/api/v1/audit-logs')
