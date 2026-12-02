@@ -25,6 +25,7 @@ const envSchema = yup.object({
     .string()
     .required('JWT_SECRET is required')
     .min(32, 'JWT_SECRET must be at least 32 characters'),
+  JWT_EXPIRES_IN: yup.string().default('12h'),
 });
 
 const parseEnv = () => {
@@ -64,4 +65,5 @@ export const ENV_CONFIG = Object.freeze({
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean),
   JWT_SECRET: env.JWT_SECRET,
+  JWT_EXPIRES_IN: env.JWT_EXPIRES_IN,
 });

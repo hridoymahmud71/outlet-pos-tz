@@ -1,7 +1,7 @@
 # Frontend — OutletPOS web app
 
 Vite 6 + React 19 + TypeScript (strict). One app, two consoles: **HQ** (`/hq/*`) and **Outlet** (`/outlet/$outletSlug/*`), with a single login.
-Planned stack (M6): TanStack Router (file-based) · TanStack Query · Redux Toolkit + redux-persist · axios · React Hook Form + Zod · Tailwind v4 + Sera UI · TanStack Table · Recharts · Vitest + RTL + MSW.
+Planned stack (M6): TanStack Router (file-based) · TanStack Query · Redux Toolkit + redux-persist · axios · React Hook Form + Zod · Tailwind v4 + Sera UI · TanStack Table · Recharts · Tests: Vitest + React Testing Library + MSW, plus Playwright for the end-to-end sell flow.
 
 ## Commands
 `npm run dev` (port 5173; proxies `/api` → `VITE_API_PROXY_TARGET`) · `npm run build` · `npm run lint`

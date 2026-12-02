@@ -1,0 +1,296 @@
+paths:
+  /outlets:
+    post:
+      tags: [Outlets]
+      summary: Create an outlet
+      description: >
+        Needs `outlets.manage`. In one transaction creates the outlet (slug generated from
+        the name), its receipt counter and its system Outlet Manager role. Appoint the
+        first manager next with POST /outlets/{outletSlug}/managers.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, code]
+              properties:
+                name: { type: string, example: Banani }
+                code:
+                  type: string
+                  description: Receipt prefix, 2-10 letters or digits
+                  example: BAN
+                status:
+                  type: string
+                  enum: [UPCOMING, ACTIVE]
+                  default: UPCOMING
+      responses:
+        '201':
+          description: Outlet created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 201 }
+                  message: { type: string, example: Outlet created }
+                  data:
+                    $ref: '#/components/schemas/Outlet'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      tags: [Outlets]
+      summary: List outlets (HQ)
+      description: >
+        Requires `outlets.manage`. By default CLOSED outlets are hidden; pass
+        `status=all` or a single status to change that.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: search
+          in: query
+          description: Matches name, code or slug
+          schema: { type: string }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [UPCOMING, ACTIVE, TEMPORARILY_CLOSED, CLOSED, all]
+      responses:
+        '200':
+          description: Page of outlets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Outlet'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /outlets/{outletSlug}:
+    patch:
+      tags: [Outlets]
+      summary: Rename an outlet
+      description: Needs `outlets.manage`. The slug never changes, so existing URLs keep working.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, example: Gulshan Circle 1 }
+      responses:
+        '200':
+          $ref: '#/components/responses/OutletOk'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    get:
+      tags: [Outlets]
+      summary: Get one outlet
+      description: >
+        Any member of that outlet can read it; HQ users can read any outlet.
+        Users of other outlets get 403.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+      responses:
+        '200':
+          $ref: '#/components/responses/OutletOk'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /outlets/{outletSlug}/status:
+    patch:
+      tags: [Outlets]
+      summary: Change the status of an outlet
+      description: >
+        Needs `outlets.manage`. Allowed moves: UPCOMING to ACTIVE or CLOSED, ACTIVE and
+        TEMPORARILY_CLOSED to each other, either of those to CLOSED. CLOSED is final.
+        Closing ends every staff session. Outlets are never deleted.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [UPCOMING, ACTIVE, TEMPORARILY_CLOSED, CLOSED]
+      responses:
+        '200':
+          $ref: '#/components/responses/OutletOk'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /outlets/{outletSlug}/managers:
+    get:
+      tags: [Outlets]
+      summary: List the managers of an outlet
+      description: Needs `outlets.manage`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+      responses:
+        '200':
+          description: Users holding the Outlet Manager role
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Outlets]
+      summary: Appoint an outlet manager
+      description: >
+        Needs `outlets.manage`. Send either `existing_username` (a user of this outlet) or
+        `new_user` (creates the account with the Outlet Manager role). Managers then create
+        roles and staff for their outlet.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                existing_username: { type: string, example: gulshan-cashier }
+                new_user:
+                  type: object
+                  required: [name, email, username, password]
+                  properties:
+                    name: { type: string }
+                    email: { type: string }
+                    username: { type: string }
+                    password: { type: string, minLength: 8 }
+      responses:
+        '201':
+          description: Manager appointed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 201 }
+                  message: { type: string, example: Manager appointed }
+                  data:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /outlets/{outletSlug}/managers/{username}:
+    delete:
+      tags: [Outlets]
+      summary: Remove the manager role from a user
+      description: An outlet always keeps at least one manager (409 otherwise).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/Username'
+      responses:
+        '200':
+          description: Manager role removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  responses:
+    OutletOk:
+      description: The outlet
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer, example: 200 }
+              message: { type: string, example: OK }
+              data:
+                $ref: '#/components/schemas/Outlet'
+  schemas:
+    Outlet:
+      type: object
+      properties:
+        slug: { type: string, example: gulshan }
+        code: { type: string, example: GUL, description: Receipt prefix }
+        name: { type: string, example: Gulshan }
+        status:
+          type: string
+          enum: [UPCOMING, ACTIVE, TEMPORARILY_CLOSED, CLOSED]
+        status_changed_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }

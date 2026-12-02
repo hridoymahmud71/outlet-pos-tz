@@ -1,6 +1,7 @@
 import path from 'path';
 import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
+import { API_V1_BASE } from '../constants/routes.constant';
 
 /**
  * Module docs live next to their code: src/modules/<module>/<module>.swagger.yaml.
@@ -49,8 +50,14 @@ const options: swaggerJsdoc.Options = {
         '`{ status, message, data?, meta? }`; errors use `{ status, message, errors? }`. ' +
         'JSON keys are snake_case; URLs use slugs (outlet, product, role, username).',
     },
-    servers: [{ url: '/', description: 'This server' }],
-    tags: [{ name: 'Health', description: 'Liveness and database check' }],
+    servers: [{ url: API_V1_BASE, description: 'API v1' }],
+    tags: [
+      { name: 'Health', description: 'Liveness and database check' },
+      { name: 'Auth', description: 'Login, logout and current user' },
+      { name: 'Users', description: 'HQ users and outlet staff' },
+      { name: 'Roles', description: 'Permissions and roles (HQ and per outlet)' },
+      { name: 'Outlets', description: 'Outlets, their status and managers' },
+    ],
     components: {
       securitySchemes: {
         bearerAuth: {

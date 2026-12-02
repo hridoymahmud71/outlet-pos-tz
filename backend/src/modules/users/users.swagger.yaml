@@ -1,0 +1,354 @@
+paths:
+  /hq/users:
+    get:
+      tags: [Users]
+      summary: List HQ users
+      description: Needs `hq.users.manage`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: search
+          in: query
+          description: Matches name, username or email
+          schema: { type: string }
+        - name: is_active
+          in: query
+          schema: { type: string, enum: ['yes', 'no'] }
+      responses:
+        '200':
+          description: Page of HQ users
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Users]
+      summary: Create an HQ user
+      description: >
+        Needs `hq.users.manage`. Roles must be HQ roles and you cannot assign a role
+        holding permissions you do not hold.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          $ref: '#/components/responses/UserCreated'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /hq/users/{username}:
+    get:
+      tags: [Users]
+      summary: Get an HQ user
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Username'
+      responses:
+        '200':
+          $ref: '#/components/responses/UserOk'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Users]
+      summary: Update an HQ user
+      description: >
+        Change name, email, password or `is_active`. Disabling a user or changing the
+        password ends all of their sessions. You cannot deactivate yourself or manage a
+        user who has permissions you do not hold.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Username'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          $ref: '#/components/responses/UserOk'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /hq/users/{username}/roles:
+    put:
+      tags: [Users]
+      summary: Replace an HQ user's roles
+      description: >
+        Needs `hq.users.manage`. You cannot change your own roles, and every role added
+        or removed must be within your own permissions.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Username'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRolesSet'
+      responses:
+        '200':
+          $ref: '#/components/responses/UserOk'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /outlets/{outletSlug}/users:
+    get:
+      tags: [Users]
+      summary: List an outlet's staff
+      description: Needs `outlet.users.manage` (own outlet, or HQ).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: is_active
+          in: query
+          schema: { type: string, enum: ['yes', 'no'] }
+      responses:
+        '200':
+          description: Page of outlet staff
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Users]
+      summary: Create an outlet user
+      description: >
+        Needs `outlet.users.manage`. Roles must belong to this outlet. The system Outlet
+        Manager role cannot be assigned here, use the outlet managers endpoint.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          $ref: '#/components/responses/UserCreated'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /outlets/{outletSlug}/users/{username}:
+    get:
+      tags: [Users]
+      summary: Get an outlet user
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/Username'
+      responses:
+        '200':
+          $ref: '#/components/responses/UserOk'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Users]
+      summary: Update an outlet user
+      description: Same rules as HQ users.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/Username'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          $ref: '#/components/responses/UserOk'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /outlets/{outletSlug}/users/{username}/roles:
+    put:
+      tags: [Users]
+      summary: Replace an outlet user's roles
+      description: >
+        System roles (Outlet Manager) the user already holds are kept whatever the list
+        says. You cannot change your own roles.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/Username'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRolesSet'
+      responses:
+        '200':
+          $ref: '#/components/responses/UserOk'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  parameters:
+    Username:
+      name: username
+      in: path
+      required: true
+      schema: { type: string, example: gulshan-cashier }
+  responses:
+    UserOk:
+      description: The user
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer, example: 200 }
+              message: { type: string, example: OK }
+              data:
+                $ref: '#/components/schemas/User'
+    UserCreated:
+      description: User created
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer, example: 201 }
+              message: { type: string, example: User created }
+              data:
+                $ref: '#/components/schemas/User'
+  schemas:
+    User:
+      type: object
+      properties:
+        username: { type: string, example: gulshan-cashier }
+        name: { type: string }
+        email: { type: string }
+        is_active: { type: boolean }
+        last_login_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        outlet_slug:
+          { type: string, nullable: true, description: null for HQ users }
+        roles:
+          type: array
+          items:
+            type: object
+            properties:
+              slug: { type: string }
+              name: { type: string }
+    UserPage:
+      type: object
+      properties:
+        status: { type: integer, example: 200 }
+        message: { type: string, example: OK }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    UserCreate:
+      type: object
+      required: [name, email, username, password]
+      properties:
+        name: { type: string, example: Rahim Uddin }
+        email: { type: string, example: rahim@example.com }
+        username:
+          type: string
+          description: 3-60 characters, a-z 0-9 dot dash underscore. Unique across the system.
+          example: rahim
+        password: { type: string, minLength: 8, maxLength: 72 }
+        role_slugs:
+          type: array
+          items: { type: string }
+          example: [cashier]
+    UserUpdate:
+      type: object
+      description: At least one field is required.
+      properties:
+        name: { type: string }
+        email: { type: string }
+        password: { type: string, minLength: 8, maxLength: 72 }
+        is_active: { type: boolean }
+    UserRolesSet:
+      type: object
+      required: [role_slugs]
+      properties:
+        role_slugs:
+          type: array
+          items: { type: string }
+          example: [cashier, salesman]

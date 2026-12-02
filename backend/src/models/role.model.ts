@@ -4,9 +4,11 @@ import {
   InferAttributes,
   InferCreationAttributes,
   Model,
+  NonAttribute,
 } from 'sequelize';
 import { sequelize } from '../config/database.config';
 import { SCOPE, Scope } from '../constants/status.constant';
+import type Permission from './permission.model';
 import type { Models } from './index';
 
 /** Named bundle of permissions. HQ role: outlet_id NULL. Outlet role: belongs to one outlet. */
@@ -19,6 +21,9 @@ class Role extends Model<InferAttributes<Role>, InferCreationAttributes<Role>> {
   declare is_system: CreationOptional<boolean>;
   declare created_at: CreationOptional<Date>;
   declare updated_at: CreationOptional<Date>;
+
+  /** Present only when a query includes the permissions association. */
+  declare permissions?: NonAttribute<Permission[]>;
 
   static associate(models: Models) {
     Role.belongsTo(models.Outlet, { foreignKey: 'outlet_id', as: 'outlet' });

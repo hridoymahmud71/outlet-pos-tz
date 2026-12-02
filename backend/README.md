@@ -38,6 +38,8 @@ The app checks them at startup and refuses to start if one is missing or invalid
 | `DB_POOL_MAX` | `20` | max DB connections per process |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | comma-separated frontend origins (CORS) |
 | `JWT_SECRET` | — required | at least 32 characters |
+| `TEST_DB_NAME` | `<DB_NAME>_e2e` | optional: database used by `npm test` (must contain "test") |
+| `JWT_EXPIRES_IN` | `12h` | token lifetime (e.g. `30m`, `12h`, `7d`) |
 | `DEMO_USER_PASSWORD` | — | shared password for demo users; only used by `seed:demo` |
 | `ADMIN_PASSWORD` | — | optional, only for `admin:create`; if unset you're prompted (input hidden) |
 
@@ -108,6 +110,16 @@ npm run seed:demo -- --reset   # wipes business data first (keeps permissions + 
 Swagger UI is served at **`/api-docs`** (raw spec at `/api-docs.json`), e.g. http://localhost:4000/api-docs.
 Use **Authorize** to paste a JWT from `POST /api/v1/auth/login` and try protected endpoints.
 The docs are hand-written YAML next to each module (`src/modules/<module>/<module>.swagger.yaml`).
+
+## Tests
+
+Jest + ts-jest + supertest against a real, separate Postgres database (`<DB_NAME>_e2e`, never your dev data).
+
+```powershell
+npm test            # recreate the test DB, apply migrations, run everything
+npm run test:run    # run again without resetting the DB
+npm run test:watch  # re-run on change
+```
 
 ## CORS
 - **Local dev:** the frontend dev server forwards `/api` to the API, so the browser only talks to one origin and there's nothing to configure.
