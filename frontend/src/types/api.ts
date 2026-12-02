@@ -37,6 +37,49 @@ export interface LoginResult extends Profile {
   expires_at: string;
 }
 
+export type OutletStatus = 'UPCOMING' | 'ACTIVE' | 'TEMPORARILY_CLOSED' | 'CLOSED';
+
+export interface Outlet {
+  slug: string;
+  code: string;
+  name: string;
+  status: OutletStatus;
+  status_changed_at: string;
+  created_at: string;
+}
+
+/** A user as the user-management endpoints return them. */
+export interface StaffUser {
+  username: string;
+  name: string;
+  email: string;
+  is_active: boolean;
+  last_login_at: string | null;
+  created_at: string;
+  outlet_slug: string | null;
+  roles: { slug: string; name: string }[];
+}
+
+/** One product assigned to an outlet, with its price override and stock. */
+export interface OutletAssignment {
+  product_slug: string;
+  sku: string;
+  barcode: string | null;
+  name: string;
+  category: string;
+  description: string | null;
+  product_status: ProductStatus;
+  base_price: string;
+  price_override: string | null;
+  effective_price: string;
+  is_active: boolean;
+  quantity: number;
+  low_stock_threshold: number;
+  low_stock: boolean;
+  clearance: boolean;
+  assigned_at: string;
+}
+
 export type ProductStatus = 'UPCOMING' | 'ACTIVE' | 'INACTIVE' | 'DISCONTINUED';
 
 export interface Product {
