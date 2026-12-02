@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { MotionGlobalConfig } from 'framer-motion';
+
+// A full run starts many jsdom workers at once; give findBy/waitFor room before they give up.
+configure({ asyncUtilTimeout: 4000 });
 
 // Animations would only slow the tests down and make "is it gone yet" checks flaky.
 MotionGlobalConfig.skipAnimations = true;

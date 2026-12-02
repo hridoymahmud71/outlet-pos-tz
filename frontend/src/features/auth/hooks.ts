@@ -27,7 +27,8 @@ export const useSignOut = () => {
       // The token may already be invalid; signing out locally is still right.
     }
     dispatch(clearSession());
-    queryClient.clear();
     await navigate({ to: '/login', search: {} });
+    // Only after leaving the signed-in pages, so they do not refetch into an empty cache mid-navigation.
+    queryClient.clear();
   };
 };

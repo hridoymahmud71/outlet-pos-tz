@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
+import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { Providers } from '@/app/Providers';
 import { createAppRouter } from '@/app/router';
@@ -9,7 +10,20 @@ import { store } from '@/store';
 import { logout, setSession } from '@/store/authSlice';
 import type { LoginResult } from '@/types/api';
 
-export const server = setupServer();
+const reportMeta = { cached: false, generated_at: '2026-02-03T10:00:00Z' };
+const report = (data: unknown) => HttpResponse.json({ status: 200, message: 'OK', data, meta: reportMeta });
+
+/** Empty reports for every test, so landing on the dashboard never hits an unhandled request. */
+export const defaultReportHandlers = [
+  http.get('*/api/v1/reports/revenue-by-outlet', () =>
+    report({ from: '2026-01-01', to: '2026-01-14', total_revenue: '0.00', total_units: 0, outlets: [] })
+  ),
+  http.get('*/api/v1/reports/top-products', () =>
+    report({ from: '2026-01-01', to: '2026-01-14', limit: 5, outlets: [] })
+  ),
+];
+
+export const server = setupServer(...defaultReportHandlers);
 
 export const hqSession = (permissions: string[]): LoginResult => ({
   token: 'hq-token',
