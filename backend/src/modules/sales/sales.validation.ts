@@ -40,7 +40,7 @@ const day = daySchema();
 export const listSalesQuerySchema = paginationQuerySchema.shape({
   status: yup.string().oneOf(Object.values(SALE_STATUS)).optional(),
   payment_method: yup.string().oneOf(Object.values(PAYMENT_METHOD)).optional(),
-  /** Inclusive days, UTC. */
+  /** Inclusive business days (BUSINESS_TZ). */
   from: day.optional(),
   to: day.optional(),
 });

@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { sequelize } from '../../src/config/database.config';
-import { Outlet, OutletReceiptCounter } from '../../src/models';
+import { Outlet, OutletReceiptCounter, Sale } from '../../src/models';
+import { startOfBusinessDay, today as businessToday } from '../../src/utils/date.utils';
 import { api } from '../helpers/http';
 import {
   bearer,
@@ -420,7 +421,8 @@ describe('sales', () => {
       expect((await list({ status: 'VOIDED' })).body.data).toHaveLength(1);
       expect((await list({ status: 'COMPLETED' })).body.data).toHaveLength(2);
       expect((await list({ payment_method: 'CARD' })).body.data).toHaveLength(1);
-      const today = new Date().toISOString().slice(0, 10);
+      // Today as the business day, which is also what the filter counts (the UTC day can be a day behind).
+      const today = businessToday();
       expect((await list({ from: today, to: today })).body.data).toHaveLength(3);
       expect((await list({ from: '2000-01-01', to: '2000-01-02' })).body.data).toHaveLength(0);
       expect((await list({ limit: 2, page: 2 })).body.data).toHaveLength(1);
@@ -429,6 +431,32 @@ describe('sales', () => {
         .query({ from: 'yesterday' })
         .set(bearer(ctx.manager.token))
         .expect(400);
+    });
+  });
+
+  describe('days are business days', () => {
+    it('filters by the day in the business time zone, the day the table shows, not the UTC day', async () => {
+      const ctx = await createOutletWithManager(admin.token);
+      const p = await newProduct(5, { outletCtx: ctx });
+      const opts = { outletSlug: ctx.outlet.slug, token: ctx.manager.token };
+      const made = (await sell([{ product_slug: p.slug, quantity: 1 }], opts).expect(201)).body.data;
+      // One hour after the business day 2026-03-11 begins: before 06:00 in Dhaka, still 10 Mar in UTC.
+      const soldAt = new Date(startOfBusinessDay('2026-03-11').getTime() + 3600000);
+      const outletRow = await Outlet.findOne({ where: { slug: ctx.outlet.slug } });
+      await Sale.update({ created_at: soldAt }, { where: { outlet_id: outletRow!.id, receipt_no: made.receipt_no } });
+
+      const found = async (from: string, to: string) =>
+        (
+          await api()
+            .get(`/api/v1/outlets/${ctx.outlet.slug}/sales`)
+            .query({ from, to })
+            .set(bearer(ctx.manager.token))
+            .expect(200)
+        ).body.data.length;
+      expect(await found('2026-03-11', '2026-03-11')).toBe(1);
+      expect(await found('2026-03-10', '2026-03-10')).toBe(0);
+      expect(await found('2026-03-10', '2026-03-12')).toBe(1);
+      expect(await found('2026-03-12', '2026-03-12')).toBe(0);
     });
   });
 

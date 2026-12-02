@@ -88,12 +88,12 @@ components:
     AuditFrom:
       name: from
       in: query
-      description: First day, inclusive, UTC
+      description: First day, inclusive (business time zone, BUSINESS_TZ)
       schema: { type: string, format: date }
     AuditTo:
       name: to
       in: query
-      description: Last day, inclusive, UTC
+      description: Last day, inclusive (business time zone, BUSINESS_TZ)
       schema: { type: string, format: date }
   responses:
     AuditList:
