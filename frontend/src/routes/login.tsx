@@ -87,7 +87,7 @@ function LoginPage() {
           error={errors.password?.message}
           {...register('password')}
         />
-        <Button type="submit" variant="primary" className="w-full" loading={isSubmitting}>
+        <Button type="submit" variant="default" className="w-full" loading={isSubmitting}>
           Sign in
         </Button>
       </form>

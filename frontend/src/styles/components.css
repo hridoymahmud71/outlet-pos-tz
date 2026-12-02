@@ -1,24 +1,6 @@
 /* Named classes for anything that would need more than about 5 utilities inline. */
 
 @layer components {
-  .btn {
-    @apply inline-flex h-control items-center justify-center gap-2 rounded-ui px-4 text-sm font-medium;
-    @apply transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
-    @apply disabled:pointer-events-none disabled:opacity-50;
-  }
-  .btn-primary {
-    @apply bg-primary text-primary-foreground hover:bg-primary-hover;
-  }
-  .btn-secondary {
-    @apply border border-border bg-surface text-foreground hover:bg-surface-2;
-  }
-  .btn-danger {
-    @apply bg-danger text-white hover:opacity-90;
-  }
-  .btn-ghost {
-    @apply text-foreground hover:bg-surface-2;
-  }
-
   .input {
     @apply h-control w-full rounded-ui border border-border bg-surface px-3 text-sm text-foreground;
     @apply placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ring;
@@ -67,38 +49,8 @@
 
 /* Dialog, toast, badge, table. */
 @layer components {
-  .dialog-backdrop {
-    @apply fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4;
-  }
-  .dialog-box {
-    @apply max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-xl sm:max-w-lg sm:rounded-ui;
-  }
   .toaster {
     @apply pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4;
-  }
-  .toast {
-    @apply pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-ui border bg-surface p-3 text-sm shadow-lg;
-  }
-  .toast-success {
-    @apply border-success text-success;
-  }
-  .toast-error {
-    @apply border-danger text-danger;
-  }
-  .badge {
-    @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
-  }
-  .badge-success {
-    @apply bg-success/15 text-success;
-  }
-  .badge-info {
-    @apply bg-accent/15 text-accent;
-  }
-  .badge-warning {
-    @apply bg-warning/15 text-warning;
-  }
-  .badge-muted {
-    @apply bg-surface-2 text-muted;
   }
   .table-wrap {
     @apply overflow-x-auto rounded-ui border border-border bg-surface;
@@ -118,4 +70,19 @@
   .toolbar {
     @apply mb-4 flex flex-wrap items-end gap-3;
   }
+}
+
+/* Button ripple (from Sera UI). */
+@keyframes ripple-effect {
+  from {
+    transform: scale(0);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+.animate-ripple {
+  animation: ripple-effect 0.7s ease-out forwards;
 }

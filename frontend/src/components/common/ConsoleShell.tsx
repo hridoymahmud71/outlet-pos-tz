@@ -66,7 +66,7 @@ export function ConsoleShell({ console: consoleName, title }: Props) {
           >
             <ThemeIcon className="size-5" />
           </Button>
-          <Button variant="secondary" onClick={signOut}>
+          <Button variant="outline" onClick={signOut}>
             <LogOut className="size-4" />
             <span className="hidden sm:inline">Sign out</span>
           </Button>

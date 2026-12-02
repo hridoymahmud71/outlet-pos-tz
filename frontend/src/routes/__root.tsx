@@ -1,5 +1,7 @@
 import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router';
 import type { QueryClient } from '@tanstack/react-query';
+import { cn } from '@/lib/cn';
+import { buttonClasses } from '@/components/ui/button-styles';
 import { Toaster } from '@/components/common/Toaster';
 
 function NotFound() {
@@ -8,7 +10,7 @@ function NotFound() {
       <div>
         <h1 className="page-title">Page not found</h1>
         <p className="mt-2 text-muted">That address does not exist.</p>
-        <Link to="/" className="btn btn-primary mt-4">
+        <Link to="/" className={cn(buttonClasses(), 'mt-4')}>
           Go home
         </Link>
       </div>

@@ -8,7 +8,7 @@ import { fieldErrors, toApiError } from '@/lib/errors';
 import { toast } from '@/lib/toast';
 import type { Product } from '@/types/api';
 import { Button } from '@/components/ui/Button';
-import { Dialog } from '@/components/ui/Dialog';
+import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { TextArea } from '@/components/ui/TextArea';
 import { TextField } from '@/components/ui/TextField';
@@ -43,10 +43,10 @@ interface Props {
 
 export function ProductFormDialog({ product, open, onClose }: Props) {
   return (
-    <Dialog open={open} title={product ? `Edit ${product.name}` : 'New product'} onClose={onClose}>
+    <Modal isOpen={open} title={product ? `Edit ${product.name}` : 'New product'} onClose={onClose}>
       {/* Mounted only while open, so the form starts fresh every time. */}
       <ProductForm product={product} onClose={onClose} />
-    </Dialog>
+    </Modal>
   );
 }
 
@@ -129,7 +129,7 @@ function ProductForm({ product, onClose }: Pick<Props, 'product' | 'onClose'>) {
       )}
       <TextArea label="Description (optional)" error={errors.description?.message} {...register('description')} />
       <div className="flex justify-end gap-2 pt-2">
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
         <Button type="submit" loading={save.isPending}>

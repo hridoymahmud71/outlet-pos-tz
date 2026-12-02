@@ -25,7 +25,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
     <div role="alert" className="py-16 text-center">
       <p className="font-medium text-danger">{toApiError(error).message}</p>
       {onRetry && (
-        <Button variant="secondary" className="mt-3" onClick={onRetry}>
+        <Button variant="outline" className="mt-3" onClick={onRetry}>
           Try again
         </Button>
       )}

@@ -20,6 +20,7 @@
     "@tanstack/react-router": "^1.170.46",
     "axios": "^1.21.1",
     "clsx": "^2.1.1",
+    "framer-motion": "^14.14.0",
     "lucide-react": "^1.86.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
