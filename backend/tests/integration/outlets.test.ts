@@ -74,17 +74,17 @@ describe('outlets', () => {
       expect(res.body.message).toMatch(/code/i);
     });
 
-    it('gives the second outlet with the same name a numbered slug', async () => {
-      const name = `Twin ${uid()}`;
+    it('gives a numbered slug when two different names make the same slug', async () => {
+      const id = uid();
       const a = await api()
         .post('/api/v1/outlets')
         .set(bearer(admin.token))
-        .send({ name, code: `A${uid()}` })
+        .send({ name: `Twin ${id}`, code: `A${uid()}` })
         .expect(201);
       const b = await api()
         .post('/api/v1/outlets')
         .set(bearer(admin.token))
-        .send({ name, code: `B${uid()}` })
+        .send({ name: `Twin-${id}`, code: `B${uid()}` })
         .expect(201);
       expect(b.body.data.slug).toBe(`${a.body.data.slug}-2`);
     });
@@ -186,15 +186,47 @@ describe('outlets', () => {
         .expect(404);
     });
 
+    it('rejects a name that is already taken, ignoring upper/lower case', async () => {
+      const taken = await createOutlet(admin.token);
+      const res = await api()
+        .post('/api/v1/outlets')
+        .set(bearer(admin.token))
+        .send({ name: taken.name.toUpperCase(), code: `n${uid()}` })
+        .expect(409);
+      expect(res.body.message).toBe('An outlet with this name already exists');
+    });
+
     it('renames an outlet and keeps the slug', async () => {
+      const outlet = await createOutlet(admin.token);
+      const newName = `Brand New Name ${uid()}`;
+      const res = await api()
+        .patch(`/api/v1/outlets/${outlet.slug}`)
+        .set(bearer(admin.token))
+        .send({ name: newName })
+        .expect(200);
+      expect(res.body.data.name).toBe(newName);
+      expect(res.body.data.slug).toBe(outlet.slug);
+    });
+
+    it('rejects renaming to the name of another outlet', async () => {
+      const first = await createOutlet(admin.token);
+      const second = await createOutlet(admin.token);
+      const res = await api()
+        .patch(`/api/v1/outlets/${second.slug}`)
+        .set(bearer(admin.token))
+        .send({ name: first.name.toLowerCase() })
+        .expect(409);
+      expect(res.body.message).toBe('An outlet with this name already exists');
+    });
+
+    it('lets an outlet keep its own name or change its letter case', async () => {
       const outlet = await createOutlet(admin.token);
       const res = await api()
         .patch(`/api/v1/outlets/${outlet.slug}`)
         .set(bearer(admin.token))
-        .send({ name: 'Brand New Name' })
+        .send({ name: outlet.name.toUpperCase() })
         .expect(200);
-      expect(res.body.data.name).toBe('Brand New Name');
-      expect(res.body.data.slug).toBe(outlet.slug);
+      expect(res.body.data.name).toBe(outlet.name.toUpperCase());
     });
   });
 

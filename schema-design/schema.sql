@@ -33,6 +33,8 @@ CREATE TABLE outlets (
   CONSTRAINT ck_outlets_code_format CHECK (code ~ '^[A-Z0-9]{2,10}$'),
   CONSTRAINT ck_outlets_status CHECK (status IN ('UPCOMING', 'ACTIVE', 'TEMPORARILY_CLOSED', 'CLOSED'))
 );
+-- Two stores can never share a name, ignoring upper/lower case.
+CREATE UNIQUE INDEX uq_outlets_name_lower ON outlets (lower(name));
 
 -- -----------------------------------------------------------------------------
 -- Identity & access

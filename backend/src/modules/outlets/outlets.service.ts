@@ -77,6 +77,9 @@ class OutletsService {
     if (await outletsRepository.codeExists(input.code)) {
       throw createError(409, 'This outlet code is already in use');
     }
+    if (await outletsRepository.nameExists(input.name)) {
+      throw createError(409, 'An outlet with this name already exists');
+    }
     const slug = await uniqueSlug(input.name, (candidate) =>
       outletsRepository.slugExists(candidate)
     );
@@ -108,6 +111,9 @@ class OutletsService {
 
   /** Renames the outlet. The slug stays the same so existing URLs keep working. */
   async rename(outlet: Outlet, name: string) {
+    if (await outletsRepository.nameExists(name, outlet.id)) {
+      throw createError(409, 'An outlet with this name already exists');
+    }
     await outletsRepository.updateName(outlet.id, name);
     return toOutletView(await this.getBySlugOrFail(outlet.slug));
   }
