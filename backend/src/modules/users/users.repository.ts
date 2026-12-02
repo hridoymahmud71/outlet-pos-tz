@@ -1,6 +1,6 @@
 import { Op, QueryTypes, Transaction, WhereOptions } from 'sequelize';
 import { sequelize } from '../../config/database.config';
-import { User, UserRole } from '../../models';
+import { Role, User, UserRole } from '../../models';
 import { PageParams } from '../../utils/pagination.utils';
 import { UserRoleRef } from './users.types';
 
@@ -110,6 +110,37 @@ class UsersRepository {
       map.set(row.user_id, list);
     });
     return map;
+  }
+
+  /** Users of an outlet holding the given role (for example the outlet managers). */
+  findByRoleSlug(
+    outletId: number,
+    roleSlug: string,
+    transaction?: Transaction
+  ) {
+    return User.scope('public').findAll({
+      include: [
+        {
+          model: Role,
+          as: 'roles',
+          attributes: [],
+          where: { outlet_id: outletId, slug: roleSlug },
+          through: { attributes: [] },
+          required: true,
+        },
+      ],
+      order: [['name', 'ASC']],
+      transaction,
+    });
+  }
+
+  async idsOfOutlet(outletId: number, transaction?: Transaction) {
+    const rows = await User.findAll({
+      attributes: ['id'],
+      where: { outlet_id: outletId },
+      transaction,
+    });
+    return rows.map((row) => row.id);
   }
 
   async changeRoles(

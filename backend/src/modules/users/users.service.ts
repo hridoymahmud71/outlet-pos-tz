@@ -1,5 +1,5 @@
 import createError from 'http-errors';
-import { UniqueConstraintError } from 'sequelize';
+import { Transaction, UniqueConstraintError } from 'sequelize';
 import { SCOPE } from '../../constants/status.constant';
 import { withTransaction } from '../../db/transaction';
 import { User } from '../../models';
@@ -202,6 +202,54 @@ class UsersService {
     return this.get(ctx, username);
   }
 
+  /** Staff of one outlet who hold the given role, for example "outlet-manager". */
+  async listByRole(ctx: UserContext, roleSlug: string): Promise<UserView[]> {
+    const users = await usersRepository.findByRoleSlug(ctx.outletId!, roleSlug);
+    return this.toViews(ctx, users);
+  }
+
+  /** Gives an existing outlet user a system role (used when appointing managers). */
+  async appointSystemRole(
+    ctx: UserContext,
+    actor: Actor,
+    username: string,
+    roleSlug: string
+  ): Promise<UserView> {
+    const user = await this.getOrFail(ctx, username);
+    const [role] = await rolesService.findForAssignment(toRoleContext(ctx), [
+      roleSlug,
+    ]);
+    const held = (await usersRepository.rolesOf([user.id])).get(user.id) ?? [];
+    if (held.some((r) => r.slug === role.slug)) {
+      throw createError(409, 'This user already has that role');
+    }
+    await withTransaction((transaction) =>
+      usersRepository.changeRoles(user.id, [], [role.id], actor.id, transaction)
+    );
+    return this.get(ctx, username);
+  }
+
+  /** Takes a system role away from an outlet user. */
+  async removeSystemRole(ctx: UserContext, username: string, roleSlug: string) {
+    const user = await this.getOrFail(ctx, username);
+    const [role] = await rolesService.findForAssignment(toRoleContext(ctx), [
+      roleSlug,
+    ]);
+    const held = (await usersRepository.rolesOf([user.id])).get(user.id) ?? [];
+    if (!held.some((r) => r.slug === role.slug)) {
+      throw createError(404, 'This user does not have that role');
+    }
+    await withTransaction((transaction) =>
+      usersRepository.changeRoles(user.id, [role.id], [], user.id, transaction)
+    );
+  }
+
+  /** Ends every session of an outlet's staff (used when the outlet closes). */
+  async revokeOutletSessions(outletId: number, transaction: Transaction) {
+    const ids = await usersRepository.idsOfOutlet(outletId, transaction);
+    if (ids.length) await authService.revokeSessions(ids, transaction);
+  }
+
   private async getOrFail(ctx: UserContext, username: string) {
     const user = await usersRepository.findInContext(ctx.outletId, username);
     if (!user) throw createError(404, 'User not found');
@@ -227,11 +275,16 @@ class UsersService {
     allowSystemRoles = false
   ) {
     for (const role of roles) {
-      if (ctx.outletId !== null && role.is_system && !allowSystemRoles) {
-        throw createError(
-          403,
-          'System roles are assigned through the outlet managers endpoint'
-        );
+      if (ctx.outletId !== null && role.is_system) {
+        if (!allowSystemRoles) {
+          throw createError(
+            403,
+            'System roles are assigned through the outlet managers endpoint'
+          );
+        }
+        // Appointing a manager is allowed by outlets.manage itself, so the
+        // held-permissions rule does not apply to system roles here.
+        continue;
       }
       if (role.permissions.some((code) => !actor.permissions.has(code))) {
         throw createError(

@@ -301,7 +301,8 @@ components:
         is_active: { type: boolean }
         last_login_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
-        outlet_slug: { type: string, nullable: true, description: null for HQ users }
+        outlet_slug:
+          { type: string, nullable: true, description: null for HQ users }
         roles:
           type: array
           items:

@@ -1,5 +1,5 @@
 import { Op, Transaction, WhereOptions } from 'sequelize';
-import { Outlet } from '../../models';
+import { Outlet, OutletReceiptCounter } from '../../models';
 import { PageParams } from '../../utils/pagination.utils';
 
 export interface OutletListFilter {
@@ -47,6 +47,24 @@ class OutletsRepository {
     transaction: Transaction
   ) {
     return Outlet.create(data as never, { transaction });
+  }
+
+  /** Receipt numbers start at 1; the sale flow bumps this row under a lock. */
+  createReceiptCounter(outletId: number, transaction: Transaction) {
+    return OutletReceiptCounter.create({ outlet_id: outletId } as never, {
+      transaction,
+    });
+  }
+
+  updateName(outletId: number, name: string, transaction?: Transaction) {
+    return Outlet.update({ name }, { where: { id: outletId }, transaction });
+  }
+
+  updateStatus(outletId: number, status: string, transaction: Transaction) {
+    return Outlet.update({ status, status_changed_at: new Date() } as never, {
+      where: { id: outletId },
+      transaction,
+    });
   }
 }
 
