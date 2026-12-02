@@ -1,8 +1,9 @@
 import compression from 'compression';
 import cors from 'cors';
-import express from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { corsOptions } from './config/cors.config';
+import { specs, swaggerUi } from './config/swagger.config';
 import { errorHandler } from './middlewares/errorHandler.middleware';
 import { notFoundHandler } from './middlewares/notFound.middleware';
 import routes from './routes';
@@ -12,6 +13,26 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(helmet());
+
+// API docs. Swagger UI needs inline scripts/styles, so its CSP is relaxed on these paths only.
+app.get('/api-docs.json', (_req, res) => res.json(specs));
+app.use(
+  '/api-docs',
+  (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    );
+    next();
+  },
+  swaggerUi.serve,
+  swaggerUi.setup(specs, {
+    customSiteTitle: 'OutletPOS API',
+    customCss: '.swagger-ui .topbar { display: none }',
+    swaggerOptions: { persistAuthorization: true },
+  })
+);
+
 app.use(cors(corsOptions));
 app.use(compression());
 app.use(express.json({ limit: '1mb' }));

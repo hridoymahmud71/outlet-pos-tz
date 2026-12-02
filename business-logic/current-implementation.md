@@ -54,6 +54,8 @@ async create(req, res) { … }
 - Permissions are loaded per request, cached, and the cache is cleared by role/permission events.
 
 ## 3. API (`/api/v1`)
+Interactive docs: Swagger UI at `/api-docs` (spec at `/api-docs.json`), hand-written YAML per module, updated with every endpoint.
+
 | Area | Endpoints | Permission |
 |---|---|---|
 | Health | `GET /health` | public |
@@ -154,6 +156,7 @@ Every event uses the envelope `{ event_id, type, version, occurred_at, actor_use
 |---|---|---|
 | M0 | Monorepo, backend + frontend boilerplate, health check, env validation, CORS | ✅ done |
 | M1 | Migrations (15 tables), seeds (permissions, Super Admin), models, admin CLI, demo data | ✅ done |
+| M1b | Swagger API docs setup (`/api-docs`) | ✅ done |
 | M2 | Auth, decorators, roles, users, outlets + managers | next |
 | M3 | Products, assignment + price override, POS catalog, stock | |
 | M4 | Sales transaction, idempotency, void, sales lists, functional + concurrency tests | |

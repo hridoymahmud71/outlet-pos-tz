@@ -103,6 +103,12 @@ npm run seed:demo -- --reset   # wipes business data first (keeps permissions + 
 - **12 products** across T-Shirts, Shirts, Jeans, Jackets and Accessories: 10 ACTIVE, 1 UPCOMING, 1 DISCONTINUED.
 - **No sales are seeded.** Receipts start at `GUL-000001` through the real sale API.
 
+## API documentation
+
+Swagger UI is served at **`/api-docs`** (raw spec at `/api-docs.json`), e.g. http://localhost:4000/api-docs.
+Use **Authorize** to paste a JWT from `POST /api/v1/auth/login` and try protected endpoints.
+The docs are hand-written YAML next to each module (`src/modules/<module>/<module>.swagger.yaml`).
+
 ## CORS
 - **Local dev:** the frontend dev server forwards `/api` to the API, so the browser only talks to one origin and there's nothing to configure.
 - **Deployment:** set `ALLOWED_ORIGINS` to the exact frontend URL(s), for example `https://outletpos.vercel.app`. That means scheme + host, plus a port if it isn't the default. A trailing slash is fine.

@@ -19,6 +19,12 @@ Express 4 + TypeScript 5.9 + Sequelize 6 + PostgreSQL. Follows the house convent
 - **Services:** business rules. Throw `createError(status, message)` from `http-errors`.
 - **Repositories:** the only layer that touches Sequelize/SQL. A module never queries another module's tables; it calls that module's service or reacts to its events.
 
+## API docs (Swagger)
+- Hand-written OpenAPI YAML per module: `src/modules/<m>/<m>.swagger.yaml` (top-level `paths:`). UI at `/api-docs`, JSON at `/api-docs.json`.
+- **Every endpoint ships with its YAML in the same commit** as its route. Reuse the shared components in `config/swagger.config.ts` (`$ref: '#/components/responses/Unauthorized'`, `parameters/IdempotencyKey`, `OutletSlug`, `Page`, `Limit`, `schemas/PaginationMeta`); add a tag in that file for a new module.
+- Mark protected routes with `security: [{ bearerAuth: [] }]` and name the required permission in the description.
+- `npm run build` copies the YAML into `dist/` (`scripts/copy-swagger.js`).
+
 ## Database
 - Schema changes are raw-SQL Umzug migrations in `backend/migrations/YYYY-MM/DD/YYYY-MM-DD-NNN-name.sql` + `.down.sql` (outside `src/`), each in a transaction; create with `npm run migrate:create -- name`. Never `sequelize.sync()`. Never edit an applied migration: add a new one.
 - Keep migrations identical in effect to `../schema-design/schema.sql` / `indexing.sql`. Change both together.
