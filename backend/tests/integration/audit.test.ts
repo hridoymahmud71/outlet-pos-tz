@@ -230,6 +230,29 @@ describe('events and audit log', () => {
     expect(await auditFor({ entity_id: entityId, from: '2026-03-12', to: '2026-03-12' })).toHaveLength(0);
   });
 
+  it('counts days in the time zone the page sends', async () => {
+    const entityId = `tz-${uid()}`;
+    // 02:00 UTC on 11 Mar is 22:00 on 10 Mar in New York, but 08:00 on 11 Mar in Dhaka.
+    await AuditLog.create({
+      event_id: randomUUID(),
+      event_type: EVENT.PRODUCT_UPDATED,
+      actor_user_id: null,
+      outlet_id: null,
+      entity_type: 'product',
+      entity_id: entityId,
+      payload: {},
+      created_at: new Date('2026-03-11T02:00:00Z'),
+    } as never);
+    expect(await auditFor({ entity_id: entityId, from: '2026-03-10', to: '2026-03-10', tz: 'America/New_York' })).toHaveLength(1);
+    expect(await auditFor({ entity_id: entityId, from: '2026-03-11', to: '2026-03-11', tz: 'America/New_York' })).toHaveLength(0);
+    expect(await auditFor({ entity_id: entityId, from: '2026-03-11', to: '2026-03-11', tz: 'Asia/Dhaka' })).toHaveLength(1);
+    await api()
+      .get('/api/v1/audit-logs')
+      .query({ tz: 'Mars/Olympus' })
+      .set(bearer(admin.token))
+      .expect(400);
+  });
+
   it('stores a re-delivered event once', async () => {
     const event = eventBus.publish({
       type: EVENT.PRODUCT_UPDATED,

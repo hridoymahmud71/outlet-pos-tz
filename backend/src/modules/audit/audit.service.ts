@@ -21,9 +21,9 @@ export const toAuditView = (row: AuditRow) => ({
   created_at: row.created_at,
 });
 
-// Days are business days (BUSINESS_TZ), the same as the reports and the sales list.
-const startOfDay = (day?: string) => (day ? startOfBusinessDay(day) : undefined);
-const startOfNextDay = (day?: string) => (day ? endOfBusinessDay(day) : undefined);
+// Days are counted in the viewer's time zone when given, else in the business zone (BUSINESS_TZ).
+const startOfDay = (day?: string, timeZone?: string) => (day ? startOfBusinessDay(day, timeZone) : undefined);
+const startOfNextDay = (day?: string, timeZone?: string) => (day ? endOfBusinessDay(day, timeZone) : undefined);
 
 class AuditService {
   private async run(query: ListAuditQuery, outletId?: number | null) {
@@ -34,8 +34,8 @@ class AuditService {
         eventType: query.event_type,
         entityType: query.entity_type,
         entityId: query.entity_id,
-        from: startOfDay(query.from),
-        to: startOfNextDay(query.to),
+        from: startOfDay(query.from, query.tz || undefined),
+        to: startOfNextDay(query.to, query.tz || undefined),
       },
       page
     );
