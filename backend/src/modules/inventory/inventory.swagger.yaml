@@ -1,0 +1,119 @@
+paths:
+  /outlets/{outletSlug}/inventory:
+    get:
+      tags: [Inventory]
+      summary: List stock of an outlet
+      description: >
+        Needs `inventory.view`. Outlet staff see their own outlet, HQ with the permission
+        any outlet. Every assigned product is listed, whatever its status.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: search
+          in: query
+          description: Matches name, SKU or barcode
+          schema: { type: string }
+        - name: low_stock
+          in: query
+          description: yes = only products at or below their low stock threshold, no = only the rest
+          schema:
+            type: string
+            enum: ['yes', 'no']
+      responses:
+        '200':
+          description: Page of stock rows
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StockItem'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /outlets/{outletSlug}/inventory/{productSlug}:
+    patch:
+      tags: [Inventory]
+      summary: Adjust stock of a product
+      description: >
+        Needs `inventory.manage`. `change` is relative (+24 received, -2 damaged) and is
+        applied by one atomic database statement, so two people adjusting at the same time
+        never overwrite each other. A change that would leave less than 0 is refused (409).
+        A DISCONTINUED product cannot be restocked (positive change, 409) but can be
+        written down. A CLOSED outlet is refused (409). `low_stock_threshold` can be set
+        with or without a change.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - name: productSlug
+          in: path
+          required: true
+          schema: { type: string, example: linen-shirt-white-m }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: At least one field is required.
+              properties:
+                change:
+                  type: integer
+                  description: Units to add (positive) or remove (negative). Not 0.
+                  example: 24
+                low_stock_threshold:
+                  type: integer
+                  minimum: 0
+                  example: 5
+      responses:
+        '200':
+          description: Stock after the change
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: Stock updated }
+                  data:
+                    $ref: '#/components/schemas/StockItem'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  schemas:
+    StockItem:
+      type: object
+      properties:
+        product_slug: { type: string, example: linen-shirt-white-m }
+        sku: { type: string, example: LS-WHT-M }
+        name: { type: string }
+        category: { type: string }
+        product_status: { type: string, enum: [UPCOMING, ACTIVE, INACTIVE, DISCONTINUED] }
+        quantity: { type: integer, example: 24 }
+        low_stock_threshold: { type: integer, example: 5 }
+        low_stock: { type: boolean }
+        updated_at: { type: string, format: date-time }

@@ -159,8 +159,8 @@ Every event uses the envelope `{ event_id, type, version, occurred_at, actor_use
 | M0 | Monorepo, backend + frontend boilerplate, health check, env validation, CORS | ✅ done |
 | M1 | Migrations (15 tables), seeds (permissions, Super Admin), models, admin CLI, demo data | ✅ done |
 | M1b | Swagger API docs setup (`/api-docs`) | ✅ done |
-| M2 | Auth, decorators, roles, users, outlets + managers, with tests | in review |
-| M3 | Products, assignment + price override, POS catalog, stock | |
+| M2 | Auth, decorators, roles, users, outlets + managers, with tests | done (merged to backend-dev) |
+| M3 | Products, assignment + price override, POS catalog, stock | in review |
 | M4 | Sales transaction, idempotency, void, sales lists, functional + concurrency tests | |
 | M5 | Event bus, audit, low-stock, daily summary, reports, permission cache | |
 | M5b | Live updates (SSE) | optional |
