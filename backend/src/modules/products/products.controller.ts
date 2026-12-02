@@ -30,6 +30,12 @@ class ProductsController {
 
   @Authenticated()
   @RequirePermission(PERMISSION.CATALOG_MANAGE)
+  async categories(_req: Request, res: Response) {
+    sendSuccess(res, 200, 'OK', await productsService.categories());
+  }
+
+  @Authenticated()
+  @RequirePermission(PERMISSION.CATALOG_MANAGE)
   @ValidateParams(productSlugParamSchema)
   async get(req: Request, res: Response) {
     sendSuccess(res, 200, 'OK', await productsService.get(req.params.productSlug));

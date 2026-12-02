@@ -17,6 +17,7 @@ export const ROUTES = {
   },
   PRODUCTS: {
     BASE: '/products',
+    CATEGORIES: '/products/categories',
     ONE: '/products/:productSlug',
     STATUS: '/products/:productSlug/status',
   },
