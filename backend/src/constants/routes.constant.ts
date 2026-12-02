@@ -25,6 +25,7 @@ export const ROUTES = {
     BASE: '/outlets/:outletSlug/products',
     ONE: '/outlets/:outletSlug/products/:productSlug',
     CATALOG: '/outlets/:outletSlug/catalog',
+    CATALOG_CATEGORIES: '/outlets/:outletSlug/catalog/categories',
   },
   INVENTORY: {
     BASE: '/outlets/:outletSlug/inventory',

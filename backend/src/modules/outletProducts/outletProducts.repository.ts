@@ -113,7 +113,8 @@ class OutletProductsRepository {
     const replacements = this.params(outletId, filter.search, filter.category);
     const [rows, count] = await Promise.all([
       sequelize.query<OutletProductRow>(
-        `${SELECT}${where} ORDER BY p.name ASC LIMIT :limit OFFSET :offset`,
+        // The id breaks ties between equal names, so paging never repeats or skips a product.
+        `${SELECT}${where} ORDER BY p.name ASC, p.id ASC LIMIT :limit OFFSET :offset`,
         { replacements: { ...replacements, limit, offset }, type: QueryTypes.SELECT }
       ),
       sequelize.query<{ total: string }>(
@@ -122,6 +123,15 @@ class OutletProductsRepository {
       ),
     ]);
     return { rows, count: Number(count[0].total) };
+  }
+
+  /** The categories of what the outlet can sell right now, A to Z: the till category tabs. */
+  async catalogCategories(outletId: number) {
+    const rows = await sequelize.query<{ category: string }>(
+      `SELECT DISTINCT p.category ${FROM} WHERE op.outlet_id = :outletId AND ${SELLABLE} ORDER BY p.category ASC`,
+      { replacements: { outletId }, type: QueryTypes.SELECT }
+    );
+    return rows.map((row) => row.category);
   }
 
   /** Every assignment of the outlet whatever its status, for HQ to manage. */
@@ -134,7 +144,8 @@ class OutletProductsRepository {
     const replacements = this.params(outletId, filter.search);
     const [rows, count] = await Promise.all([
       sequelize.query<OutletProductRow>(
-        `${SELECT}${where} ORDER BY p.name ASC LIMIT :limit OFFSET :offset`,
+        // The id breaks ties between equal names, so paging never repeats or skips a product.
+        `${SELECT}${where} ORDER BY p.name ASC, p.id ASC LIMIT :limit OFFSET :offset`,
         { replacements: { ...replacements, limit, offset }, type: QueryTypes.SELECT }
       ),
       sequelize.query<{ total: string }>(

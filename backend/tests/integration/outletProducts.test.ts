@@ -241,6 +241,25 @@ describe('outlet products and catalog', () => {
       expect(page.body.meta).toEqual({ currentPage: 1, totalPages: 2, totalItems: 2 });
     });
 
+    it('pages through products with equal names without repeating or skipping any', async () => {
+      const category = `Same ${uid()}`;
+      const name = `Twin ${uid()}`;
+      const made: string[] = [];
+      for (let i = 0; i < 5; i += 1) {
+        const product = await newProduct({ name, category });
+        await assign(product.slug).expect(201);
+        made.push(product.slug);
+      }
+      const seen: string[] = [];
+      for (let page = 1; page <= 3; page += 1) {
+        const res = await catalog(manager.token, { category, limit: 2, page }).expect(200);
+        seen.push(...res.body.data.map((p: { product_slug: string }) => p.product_slug));
+        expect(res.body.meta.totalItems).toBe(5);
+      }
+      expect(seen).toHaveLength(5);
+      expect(new Set(seen)).toEqual(new Set(made));
+    });
+
     it('flags low stock at or below the threshold', async () => {
       const product = await newProduct();
       await assign(product.slug).expect(201);
@@ -250,6 +269,52 @@ describe('outlet products and catalog', () => {
       await setStock(product.slug, 6);
       const ok = await catalog(manager.token, { search: product.sku }).expect(200);
       expect(ok.body.data[0].low_stock).toBe(false);
+    });
+
+    describe('GET /outlets/:outletSlug/catalog/categories', () => {
+      const categories = (token: string, slug = outlet.slug) =>
+        api().get(`/api/v1/outlets/${slug}/catalog/categories`).set(bearer(token));
+
+      it('lists the categories of what can be sold now, A to Z, and nothing else', async () => {
+        const zed = `Zed ${uid()}`;
+        const alpha = `Alpha ${uid()}`;
+        const hidden = `Hidden ${uid()}`;
+        const sold = `Soldout ${uid()}`;
+        const a = await newProduct({ category: zed });
+        const b = await newProduct({ category: alpha });
+        const c = await newProduct({ category: hidden, status: 'UPCOMING' });
+        const d = await newProduct({ category: sold });
+        for (const p of [a, b, c, d]) await assign(p.slug).expect(201);
+        await setStock(d.slug, 2);
+        await api()
+          .patch(`/api/v1/products/${d.slug}/status`)
+          .set(bearer(admin.token))
+          .send({ status: 'DISCONTINUED' })
+          .expect(200);
+        await setStock(d.slug, 0); // clearance with no stock left is not sellable
+
+        const res = await categories(manager.token).expect(200);
+        const list = res.body.data as string[];
+        expect(list).toEqual([...list].sort((x, y) => x.localeCompare(y)));
+        expect(list).toContain(alpha);
+        expect(list).toContain(zed);
+        expect(list.indexOf(alpha)).toBeLessThan(list.indexOf(zed));
+        expect(list).not.toContain(hidden);
+        expect(list).not.toContain(sold);
+        expect(new Set(list).size).toBe(list.length);
+      });
+
+      it('shows an outlet only its own categories, and needs catalog.view', async () => {
+        const own = `Own ${uid()}`;
+        const p = await newProduct({ category: own });
+        await assign(p.slug).expect(201);
+        expect((await categories(manager.token).expect(200)).body.data).toContain(own);
+        expect((await categories(otherManager.token, otherOutlet.slug).expect(200)).body.data).not.toContain(own);
+        await categories(otherManager.token).expect(403);
+        await categories(admin.token).expect(200);
+        await api().get(`/api/v1/outlets/${outlet.slug}/catalog/categories`).expect(401);
+        await categories(manager.token, 'no-such-outlet').expect(404);
+      });
     });
 
     it('is scoped: other outlets are 403, HQ can read any, anonymous is 401', async () => {
