@@ -1,4 +1,4 @@
-import { Op, Transaction, WhereOptions } from 'sequelize';
+import { fn, col, where as sqlWhere, Op, Transaction, WhereOptions } from 'sequelize';
 import { Outlet, OutletReceiptCounter } from '../../models';
 import { PageParams } from '../../utils/pagination.utils';
 
@@ -19,6 +19,13 @@ class OutletsRepository {
 
   slugExists(slug: string, transaction?: Transaction) {
     return Outlet.count({ where: { slug }, transaction }).then((n) => n > 0);
+  }
+
+  /** Names are unique ignoring case. Pass exceptId when renaming, so an outlet may keep (or re-case) its own name. */
+  nameExists(name: string, exceptId?: number, transaction?: Transaction) {
+    const sameName = sqlWhere(fn('lower', col('name')), name.toLowerCase());
+    const where = exceptId ? { [Op.and]: [sameName, { id: { [Op.ne]: exceptId } }] } : sameName;
+    return Outlet.count({ where, transaction }).then((n) => n > 0);
   }
 
   codeExists(code: string, transaction?: Transaction) {

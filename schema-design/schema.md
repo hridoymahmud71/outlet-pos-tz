@@ -27,7 +27,7 @@ A store in the chain. HQ creates it; it then moves through its lifecycle.
 | id | bigint | no | identity | Internal id. |
 | slug | varchar(80) | no | | URL name, e.g. `gulshan`. Unique. |
 | code | varchar(10) | no | | Short uppercase code used as the receipt prefix (`GUL-000042`). Unique. |
-| name | varchar(120) | no | | Display name. |
+| name | varchar(120) | no | | Display name. Unique, ignoring upper/lower case (`uq_outlets_name_lower`). |
 | status | varchar(20) | no | `UPCOMING` | `UPCOMING` (being set up, no sales) · `ACTIVE` (open) · `TEMPORARILY_CLOSED` (staff read-only, no sales) · `CLOSED` (final; staff logins blocked, history kept). |
 | status_changed_at | timestamptz | no | now() | When the status last changed. |
 | created_at / updated_at | timestamptz | no | now() | Record timestamps. |
