@@ -16,6 +16,7 @@ import { parseArgs } from './cli.utils';
  *   npm run seed:demo-sales -- --force    adds more even if sales exist
  *   npm run seed:demo-sales -- --days 30  how far back to go (default 14)
  *
+ * Every product keeps at least 30% of the stock it started with, so the till is never left empty.
  * Needs `npm run seed:demo` first. Sales are dated over the past days (oldest first, so receipt
  * numbers follow the dates), and the daily report table is rebuilt at the end. Event listeners are
  * not registered here, so no audit lines are written for these sales: run `npm run seed:demo-audit`
@@ -70,6 +71,9 @@ const sellableNow = (outletId: number) =>
     { replacements: { outletId }, type: QueryTypes.SELECT }
   );
 
+/** Each product keeps at least this share of the stock it started with, so the till still has things to sell. */
+const KEEP_SHARE = 0.3;
+
 const userId = async (username: string) => {
   const user = await User.findOne({ where: { username } });
   if (!user) throw new Error(`Demo user "${username}" not found. Run: npm run seed:demo`);
@@ -85,6 +89,16 @@ const main = async () => {
   }
 
   const random = makeRandom(20260203);
+  // The stock each outlet started with (taken before its first sale), and so how much must stay.
+  const keep = new Map<number, Map<string, number>>();
+  const keepFor = async (outletId: number) => {
+    let floors = keep.get(outletId);
+    if (!floors) {
+      floors = new Map((await sellableNow(outletId)).map((row) => [row.product_slug, Math.ceil(row.quantity * KEEP_SHARE)]));
+      keep.set(outletId, floors);
+    }
+    return floors;
+  };
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)];
   const now = Date.now();
   let created = 0;
@@ -103,7 +117,11 @@ const main = async () => {
       const times = Array.from({ length: count }, () => random()).sort((a, b) => a - b);
 
       for (const slot of times) {
-        const available = await sellableNow(outlet.id);
+        const floors = await keepFor(outlet.id);
+        // Only what is above the part that must stay.
+        const available = (await sellableNow(outlet.id))
+          .map((row) => ({ ...row, quantity: row.quantity - (floors.get(row.product_slug) ?? 0) }))
+          .filter((row) => row.quantity > 0);
         if (available.length === 0) break;
 
         const lineCount = Math.min(available.length, 1 + Math.floor(random() * 3));
