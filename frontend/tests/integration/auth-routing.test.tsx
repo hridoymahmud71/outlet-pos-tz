@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
 import { http, HttpResponse } from 'msw';
+import { defaultReportHandlers } from '../helpers/app';
 import { setupServer } from 'msw/node';
 import { Providers } from '@/app/Providers';
 import { createAppRouter } from '@/app/router';
@@ -28,7 +29,7 @@ const cashierLogin: LoginResult = {
   permissions: ['pos.sell'],
 };
 
-const server = setupServer();
+const server = setupServer(...defaultReportHandlers);
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();

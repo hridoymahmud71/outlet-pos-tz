@@ -123,3 +123,43 @@ export interface AuditEntry {
   payload: Record<string, unknown> | null;
   created_at: string;
 }
+
+/** Answer to the report endpoints: the data plus how fresh it is. */
+export interface ReportMeta {
+  cached: boolean;
+  generated_at: string;
+}
+
+export interface RevenueByOutlet {
+  from: string;
+  to: string;
+  total_revenue: string;
+  total_units: number;
+  outlets: { outlet_slug: string; outlet_name: string; revenue: string; units: number }[];
+}
+
+export interface TopProduct {
+  rank: number;
+  product_slug: string;
+  sku: string;
+  name: string;
+  quantity: number;
+  revenue: string;
+}
+
+export interface TopProductsByOutlet {
+  from: string;
+  to: string;
+  limit: number;
+  outlets: { outlet_slug: string; outlet_name: string; products: TopProduct[] }[];
+}
+
+export interface OutletSummary {
+  outlet: { slug: string; name: string };
+  from: string;
+  to: string;
+  total_revenue: string;
+  total_units: number;
+  days: { date: string; revenue: string; units: number }[];
+  top_products: TopProduct[];
+}
