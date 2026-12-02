@@ -1,4 +1,6 @@
 import { registerAuditListeners } from '../modules/audit/audit.listeners';
+import { registerInventoryListeners } from '../modules/inventory/inventory.listeners';
+import { registerReportsListeners } from '../modules/reports/reports.listeners';
 
 let registered = false;
 
@@ -7,4 +9,6 @@ export const registerListeners = () => {
   if (registered) return;
   registered = true;
   registerAuditListeners();
+  registerInventoryListeners();
+  registerReportsListeners();
 };

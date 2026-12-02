@@ -17,6 +17,7 @@
     "migrate:create": "tsx src/scripts/runMigrations.ts create",
     "admin:create": "tsx src/scripts/createAdmin.ts",
     "seed:demo": "tsx src/scripts/seedDemo.ts",
+    "reports:rebuild": "tsx src/scripts/rebuildReports.ts",
     "test:setup": "tsx scripts/setupTestDb.ts",
     "test": "npm run test:setup && jest",
     "test:run": "jest",

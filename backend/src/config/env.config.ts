@@ -26,6 +26,18 @@ const envSchema = yup.object({
     .required('JWT_SECRET is required')
     .min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: yup.string().default('12h'),
+  /** IANA zone that decides which day a sale belongs to in reports, e.g. Asia/Dhaka. */
+  BUSINESS_TZ: yup
+    .string()
+    .default('Asia/Dhaka')
+    .test('valid-tz', 'BUSINESS_TZ must be a valid IANA time zone', (value) => {
+      try {
+        new Intl.DateTimeFormat('en', { timeZone: value });
+        return true;
+      } catch {
+        return false;
+      }
+    }),
 });
 
 const parseEnv = () => {
@@ -66,4 +78,5 @@ export const ENV_CONFIG = Object.freeze({
     .filter(Boolean),
   JWT_SECRET: env.JWT_SECRET,
   JWT_EXPIRES_IN: env.JWT_EXPIRES_IN,
+  BUSINESS_TZ: env.BUSINESS_TZ,
 });
