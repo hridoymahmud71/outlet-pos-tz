@@ -88,6 +88,7 @@ In development, Vite forwards `/api` requests to the backend (`VITE_API_PROXY_TA
 | backend | `npm run typecheck` | TypeScript check only |
 | backend | `npm run migrate:up` / `migrate:down` | apply / undo database migrations |
 | backend | `npm run seed:demo` | load demo data (`-- --reset` to reseed) |
+| backend | `npm run seed:demo-sales` | add demo sales so the dashboard has data (needs `seed:demo`) |
 | backend | `npm run admin:create` | create a Super Admin user |
 | frontend | `npm run dev` | Vite dev server on port 5173 |
 | frontend | `npm run build` | type-check and production build to `dist/` |
