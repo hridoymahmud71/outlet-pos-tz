@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { browserTimeZone } from '@/lib/timeZone';
 import type { ApiSuccess, Sale } from '@/types/api';
 
 export interface SaleListParams {
@@ -14,7 +15,10 @@ export interface SaleListParams {
 }
 
 export const listSales = async (outletSlug: string, params: SaleListParams) => {
-  const res = await api.get<ApiSuccess<Sale[]>>(`/outlets/${outletSlug}/sales`, { params });
+  // The days are days in the viewer's zone, so the day picked is the day the table shows.
+  const res = await api.get<ApiSuccess<Sale[]>>(`/outlets/${outletSlug}/sales`, {
+    params: { ...params, tz: browserTimeZone() },
+  });
   return { items: res.data.data, meta: res.data.meta! };
 };
 

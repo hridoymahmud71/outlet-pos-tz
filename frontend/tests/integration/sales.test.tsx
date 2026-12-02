@@ -88,6 +88,9 @@ describe('sales list', () => {
     it('a range of days, with a warning when it runs backwards', async () => {
       const { calls } = await open('/outlet/gulshan/sales?from=2026-03-10&to=2026-03-01');
       await screen.findByText('No sales found');
+      // The days are days in the browser's time zone, which is sent along.
+      expect(calls[0]?.get('tz')).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+      await screen.findByText('No sales found');
       expect(calls[0]?.get('from')).toBe('2026-03-10');
       expect(screen.getByRole('alert')).toHaveTextContent('start day is after the end day');
     });
