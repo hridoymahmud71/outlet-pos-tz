@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { toApiError } from '@/lib/errors';
 import { Button } from '@/components/ui/Button';
+import { DotsLoader } from '@/components/ui/Spinner';
 
 export function LoadingState({ label = 'Loading' }: { label?: string }) {
   return (
     <div role="status" className="grid place-items-center gap-2 py-16 text-muted">
-      <span className="size-6 animate-spin rounded-full border-2 border-current border-t-transparent" />
+      <DotsLoader />
       <span>{label}...</span>
     </div>
   );

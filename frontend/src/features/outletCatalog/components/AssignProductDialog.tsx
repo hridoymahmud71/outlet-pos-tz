@@ -6,6 +6,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { formatMoney } from '@/lib/format';
 import { applyApiError } from '@/lib/forms';
 import type { OutletAssignment, Product } from '@/types/api';
+import { EntityImage } from '@/components/common/EntityImage';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -125,6 +126,7 @@ function ProductPicker({ chosen, onChoose }: { chosen: Product | null; onChoose:
                 checked={chosen?.slug === product.slug}
                 onChange={() => onChoose(product)}
               />
+              <EntityImage kind="product" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{product.name}</span>
                 <span className="block text-xs text-muted">

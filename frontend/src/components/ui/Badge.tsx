@@ -5,7 +5,8 @@
  * Colour comes from the className, e.g. "bg-success/15 text-success".
  */
 import { forwardRef, useState, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { Spinner } from './Spinner';
 import { cn } from '@/lib/cn';
 
 export type BadgeSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -47,7 +48,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
       )}
       {...props}
     >
-      {loading ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : iconLeft}
+      {loading ? <Spinner size="xs" /> : iconLeft}
       {children}
       {iconRight}
       {onDismiss && (

@@ -6,7 +6,7 @@
  * default type is "button" so a click never submits a form by accident.
  */
 import { forwardRef, useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Spinner } from './Spinner';
 import { cn } from '@/lib/cn';
 import { BASE, SIZE, VARIANT, type ButtonSize, type ButtonVariant } from './button-styles';
 
@@ -72,7 +72,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {...props}
     >
       <span className="relative z-10 flex items-center gap-2">
-        {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : iconLeft}
+        {loading ? <Spinner size="sm" /> : iconLeft}
         {children}
         {!loading && iconRight}
       </span>

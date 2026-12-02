@@ -2,10 +2,12 @@ import { OutletFormDialog } from '@/features/outlets/components/OutletFormDialog
 import { OutletsList } from '@/features/outlets/components/OutletsList';
 import { OutletStatusDialog } from '@/features/outlets/components/OutletStatusDialog';
 import { OutletsToolbar } from '@/features/outlets/components/OutletsToolbar';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { useOutletsPage } from './outlets.context';
 import { OutletsProvider } from './OutletsProvider';
 
 export function OutletsPage() {
+  usePageTitle('Outlets');
   return (
     <OutletsProvider>
       <OutletsPageContent />
