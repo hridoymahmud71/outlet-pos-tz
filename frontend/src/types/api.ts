@@ -94,3 +94,13 @@ export interface Product {
   status_changed_at: string;
   created_at: string;
 }
+
+/** A role with the permission codes it grants. */
+export interface Role {
+  slug: string;
+  name: string;
+  scope: 'HQ' | 'OUTLET';
+  is_system: boolean;
+  permissions: string[];
+  user_count: number;
+}
