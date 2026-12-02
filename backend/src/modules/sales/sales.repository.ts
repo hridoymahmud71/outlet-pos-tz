@@ -1,0 +1,178 @@
+import { Op, QueryTypes, Transaction, WhereOptions } from 'sequelize';
+import { sequelize } from '../../config/database.config';
+import { Product, Sale, SaleItem, User } from '../../models';
+import { PageParams } from '../../utils/pagination.utils';
+
+export interface SellableLine {
+  product_id: number;
+  slug: string;
+  name: string;
+  product_status: string;
+  is_active: boolean;
+  effective_price: string;
+}
+
+const withDetails = [
+  { model: User, as: 'cashier', attributes: ['username', 'name'] },
+  { model: User, as: 'voider', attributes: ['username', 'name'] },
+  {
+    model: SaleItem,
+    as: 'items',
+    include: [{ model: Product, as: 'product', attributes: ['slug', 'sku', 'name'] }],
+  },
+];
+
+class SalesRepository {
+  /** Assigned products of the outlet for the given slugs, in product id order (lock order). */
+  loadLines(outletId: number, slugs: string[], transaction: Transaction) {
+    return sequelize.query<SellableLine>(
+      `SELECT p.id AS product_id, p.slug, p.name, p.status AS product_status,
+              op.is_active, COALESCE(op.price_override, p.base_price) AS effective_price
+         FROM outlet_products op
+         JOIN products p ON p.id = op.product_id
+        WHERE op.outlet_id = :outletId AND p.slug IN (:slugs)
+        ORDER BY p.id`,
+      { replacements: { outletId, slugs }, type: QueryTypes.SELECT, transaction }
+    );
+  }
+
+  /** Conditional decrement: succeeds only if enough stock is there at the moment of the write. */
+  async takeStock(
+    outletId: number,
+    productId: number,
+    quantity: number,
+    transaction: Transaction
+  ) {
+    const [rows] = await sequelize.query(
+      `UPDATE outlet_inventory
+          SET quantity = quantity - :quantity, updated_at = now()
+        WHERE outlet_id = :outletId AND product_id = :productId AND quantity >= :quantity
+        RETURNING quantity`,
+      { replacements: { outletId, productId, quantity }, transaction }
+    );
+    return (rows as unknown[]).length > 0;
+  }
+
+  async availableStock(outletId: number, productId: number, transaction: Transaction) {
+    const rows = await sequelize.query<{ quantity: number }>(
+      `SELECT quantity FROM outlet_inventory WHERE outlet_id = :outletId AND product_id = :productId`,
+      { replacements: { outletId, productId }, type: QueryTypes.SELECT, transaction }
+    );
+    return rows[0]?.quantity ?? 0;
+  }
+
+  async returnStock(
+    outletId: number,
+    productId: number,
+    quantity: number,
+    transaction: Transaction
+  ) {
+    await sequelize.query(
+      `UPDATE outlet_inventory
+          SET quantity = quantity + :quantity, updated_at = now()
+        WHERE outlet_id = :outletId AND product_id = :productId`,
+      { replacements: { outletId, productId, quantity }, transaction }
+    );
+  }
+
+  /** Locks the outlet counter row until commit; a rollback gives the number back. */
+  async nextReceiptNumber(outletId: number, transaction: Transaction) {
+    const [rows] = await sequelize.query(
+      `UPDATE outlet_receipt_counters
+          SET last_number = last_number + 1, updated_at = now()
+        WHERE outlet_id = :outletId
+        RETURNING last_number`,
+      { replacements: { outletId }, transaction }
+    );
+    return Number((rows as { last_number: string | number }[])[0].last_number);
+  }
+
+  async createSale(
+    data: {
+      outlet_id: number;
+      receipt_no: number;
+      receipt_code: string;
+      total_amount: string;
+      payment_method: string;
+      idempotency_key: string;
+      request_hash: string;
+      created_by: number;
+    },
+    items: { product_id: number; quantity: number; unit_price: string; line_total: string }[],
+    transaction: Transaction
+  ) {
+    const sale = await Sale.create(data as never, { transaction });
+    await SaleItem.bulkCreate(
+      items.map((item) => ({ ...item, sale_id: sale.id })) as never,
+      { transaction }
+    );
+    return sale;
+  }
+
+  findByKey(outletId: number, idempotencyKey: string) {
+    return Sale.findOne({
+      where: { outlet_id: outletId, idempotency_key: idempotencyKey },
+      include: withDetails,
+    });
+  }
+
+  findByReceiptNo(outletId: number, receiptNo: number) {
+    return Sale.findOne({
+      where: { outlet_id: outletId, receipt_no: receiptNo },
+      include: withDetails,
+    });
+  }
+
+  list(
+    outletId: number,
+    filter: { status?: string; paymentMethod?: string; from?: string; to?: string },
+    { limit, offset }: PageParams
+  ) {
+    const where: WhereOptions = { outlet_id: outletId };
+    if (filter.status) Object.assign(where, { status: filter.status });
+    if (filter.paymentMethod) Object.assign(where, { payment_method: filter.paymentMethod });
+    const range: Record<symbol, Date> = {};
+    if (filter.from) range[Op.gte] = new Date(`${filter.from}T00:00:00.000Z`);
+    if (filter.to) {
+      const end = new Date(`${filter.to}T00:00:00.000Z`);
+      end.setUTCDate(end.getUTCDate() + 1);
+      range[Op.lt] = end;
+    }
+    if (filter.from || filter.to) Object.assign(where, { created_at: range });
+    return Sale.findAndCountAll({
+      where,
+      include: withDetails.slice(0, 2),
+      order: [['receipt_no', 'DESC']],
+      limit,
+      offset,
+    });
+  }
+
+  /** Flips COMPLETED to VOIDED once; returns the sale id, or null if it was not COMPLETED. */
+  async markVoided(
+    outletId: number,
+    receiptNo: number,
+    userId: number,
+    reason: string,
+    transaction: Transaction
+  ) {
+    const [rows] = await sequelize.query(
+      `UPDATE sales
+          SET status = 'VOIDED', voided_at = now(), voided_by = :userId, void_reason = :reason
+        WHERE outlet_id = :outletId AND receipt_no = :receiptNo AND status = 'COMPLETED'
+        RETURNING id`,
+      { replacements: { outletId, receiptNo, userId, reason }, transaction }
+    );
+    const found = (rows as { id: string | number }[])[0];
+    return found ? Number(found.id) : null;
+  }
+
+  itemsOf(saleId: number, transaction: Transaction) {
+    return sequelize.query<{ product_id: number; quantity: number }>(
+      `SELECT product_id, quantity FROM sale_items WHERE sale_id = :saleId ORDER BY product_id`,
+      { replacements: { saleId }, type: QueryTypes.SELECT, transaction }
+    );
+  }
+}
+
+export const salesRepository = new SalesRepository();

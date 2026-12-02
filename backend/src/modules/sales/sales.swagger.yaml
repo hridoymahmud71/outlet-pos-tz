@@ -1,0 +1,243 @@
+paths:
+  /outlets/{outletSlug}/sales:
+    post:
+      tags: [Sales]
+      summary: Complete a sale (checkout)
+      description: >
+        Needs `pos.sell`. The outlet must be ACTIVE. Prices come from the server (outlet
+        price or base price), never from the client, and the same product on two lines is
+        merged. In one database transaction the stock is taken (never below 0), the next
+        gap-free receipt number of the outlet is issued and the sale is saved; any failure
+        rolls everything back. Send a fresh `Idempotency-Key` per checkout: repeating the
+        request with the same key and body returns the original sale (200) without charging
+        twice, the same key with a different body is refused (409).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payment_method, items]
+              properties:
+                payment_method:
+                  type: string
+                  enum: [CASH, CARD]
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [product_slug, quantity]
+                    properties:
+                      product_slug: { type: string, example: linen-shirt-white-m }
+                      quantity: { type: integer, minimum: 1, maximum: 999, example: 2 }
+      responses:
+        '200':
+          description: The key was used before with the same request, the original sale
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleEnvelope'
+        '201':
+          description: Sale completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >
+            Not enough stock (errors name each product with requested and available), the
+            outlet is not open, or the Idempotency-Key was used for a different sale.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: A product is not assigned to, or not sellable at, this outlet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      tags: [Sales]
+      summary: List sales of an outlet
+      description: Needs `sales.view`. Newest receipt first.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          schema: { type: string, enum: [COMPLETED, VOIDED] }
+        - name: payment_method
+          in: query
+          schema: { type: string, enum: [CASH, CARD] }
+        - name: from
+          in: query
+          description: First day, inclusive, UTC
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          description: Last day, inclusive, UTC
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Page of sales (without lines, use the receipt endpoint for those)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Sale'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /outlets/{outletSlug}/sales/{receiptNo}:
+    get:
+      tags: [Sales]
+      summary: Get a receipt with its lines
+      description: Needs `sales.view`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/ReceiptNo'
+      responses:
+        '200':
+          description: The sale
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /outlets/{outletSlug}/sales/{receiptNo}/void:
+    post:
+      tags: [Sales]
+      summary: Void a completed sale
+      description: >
+        Needs `sales.void`. The outlet must be ACTIVE. The sale is kept as VOIDED with who,
+        when and why; its stock goes back; its receipt number is never reused. Voiding twice
+        is refused (409).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/ReceiptNo'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 255, example: Customer changed their mind }
+      responses:
+        '200':
+          description: The voided sale
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  parameters:
+    ReceiptNo:
+      name: receiptNo
+      in: path
+      required: true
+      description: The outlet's own receipt number, for example 42 for GUL-000042
+      schema: { type: integer, minimum: 1 }
+  schemas:
+    Error:
+      type: object
+      properties:
+        status: { type: integer }
+        message: { type: string }
+        errors:
+          type: array
+          items: { type: string }
+    SaleEnvelope:
+      type: object
+      properties:
+        status: { type: integer }
+        message: { type: string }
+        data:
+          $ref: '#/components/schemas/Sale'
+    Sale:
+      type: object
+      properties:
+        receipt_no: { type: integer, example: 42 }
+        receipt_code: { type: string, example: GUL-000042 }
+        status: { type: string, enum: [COMPLETED, VOIDED] }
+        payment_method: { type: string, enum: [CASH, CARD] }
+        total_amount: { type: string, example: '3700.00' }
+        created_at: { type: string, format: date-time }
+        cashier:
+          type: object
+          nullable: true
+          properties:
+            username: { type: string }
+            name: { type: string }
+        voided_at: { type: string, format: date-time, nullable: true }
+        voided_by:
+          type: object
+          nullable: true
+          properties:
+            username: { type: string }
+            name: { type: string }
+        void_reason: { type: string, nullable: true }
+        items:
+          type: array
+          description: Only on checkout and receipt responses
+          items:
+            type: object
+            properties:
+              product_slug: { type: string }
+              sku: { type: string }
+              name: { type: string }
+              quantity: { type: integer }
+              unit_price: { type: string, example: '1850.00', description: Price charged then, frozen }
+              line_total: { type: string, example: '3700.00' }
