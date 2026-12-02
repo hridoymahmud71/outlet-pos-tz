@@ -26,7 +26,7 @@ A company runs a chain of **clothing stores (outlets)** from a central **HQ**:
 | Outlet staff (cashier, salesman…) | one outlet | what the manager's roles allow, typically POS + sales list |
 
 - **One outlet per person.** Staff belong to exactly one outlet; HQ users belong to none.
-- **HQ can see and act on any outlet.**
+- **HQ can see and act on any outlet, with the right permission.** HQ management (outlets, catalog assignment, reports, audit) needs only its own HQ permissions. Working *inside* an outlet from head office (selling, voiding, stock, staff) needs the outlet permission **and** `outlets.access`. Super Admin has `outlets.access` from the start; an HQ auditor or any other HQ role must be given it. Outlet staff never need it.
 
 ## 3. Roles & permissions
 - **Permissions are a fixed list** of actions the system knows. Nobody can invent new ones.

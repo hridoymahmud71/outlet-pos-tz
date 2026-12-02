@@ -108,8 +108,9 @@ paths:
       tags: [Reports]
       summary: Sales summary of one outlet
       description: >
-        Needs `outlet.reports.view`. Outlet staff see their own outlet, HQ users with the
-        permission any outlet. Totals, one entry for every day of the range (0 when
+        Needs `outlet.reports.view` (outlet staff, their own outlet only) or `reports.view_all`
+        (HQ, any outlet; this is what the HQ dashboard uses). An HQ user relying on
+        `outlet.reports.view` alone also needs `outlets.access`. Totals, one entry for every day of the range (0 when
         nothing sold, ready for a chart) and the outlet's top 5 products. Same range,
         caching and `fresh` rules as the HQ reports.
       security:

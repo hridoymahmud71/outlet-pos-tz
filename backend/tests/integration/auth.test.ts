@@ -46,7 +46,7 @@ describe('auth', () => {
     it('gives HQ users no outlet and every permission', async () => {
       const res = await login(admin.username).expect(200);
       expect(res.body.data.user.outlet).toBe(null);
-      expect(res.body.data.permissions.length).toBe(17);
+      expect(res.body.data.permissions.length).toBe(18);
     });
 
     it('rejects a wrong password and an unknown user with the same answer', async () => {
