@@ -43,6 +43,8 @@ The API runs on http://localhost:4000. Check http://localhost:4000/api/v1/health
 - **200** with `"database": "up"` when the database is reachable.
 - **503** with `"database": "down"` when it isn't. The API keeps running so you can see the problem.
 
+API docs (Swagger UI): http://localhost:4000/api-docs
+
 If `.env` is missing or invalid, the API refuses to start and lists what's wrong.
 
 ### 3. Frontend
