@@ -21,6 +21,8 @@ declare global {
       auth?: AuthContext;
       /** Set by @OutletScope for routes under /outlets/:outletSlug. */
       outlet?: Outlet;
+      /** Set by @RequireIdempotencyKey from the Idempotency-Key header. */
+      idempotencyKey?: string;
     }
   }
 }
