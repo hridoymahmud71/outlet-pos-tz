@@ -1,47 +1,31 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { createProduct, updateProduct, type ProductInput } from '@/api/products';
-import { fieldErrors, toApiError } from '@/lib/errors';
-import { toast } from '@/lib/toast';
+import { applyApiError } from '@/lib/forms';
 import type { Product } from '@/types/api';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { TextArea } from '@/components/ui/TextArea';
 import { TextField } from '@/components/ui/TextField';
+import { useCreateProduct, useUpdateProduct } from '../hooks';
+import {
+  createProductFormSchema,
+  editProductFormSchema,
+  toProductPayload,
+  type ProductFormValues,
+} from '../schemas';
 
 const FIELDS = ['name', 'sku', 'barcode', 'category', 'description', 'base_price'] as const;
 
-const shared = {
-  name: z.string().trim().min(2, 'At least 2 characters').max(160, 'At most 160 characters'),
-  category: z.string().trim().min(2, 'At least 2 characters').max(60, 'At most 60 characters'),
-  barcode: z.union([z.literal(''), z.string().trim().regex(/^[A-Za-z0-9-]{4,40}$/, '4 to 40 letters, digits or dashes')]),
-  description: z.string().trim().max(2000, 'At most 2000 characters'),
-  base_price: z.string().trim().regex(/^\d{1,10}(\.\d{1,2})?$/, 'Enter an amount like 1850 or 1850.50'),
-};
-
-const createSchema = z.object({
-  ...shared,
-  sku: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{1,39}$/, '2 to 40 characters: letters, digits, dot, dash, underscore'),
-  status: z.enum(['UPCOMING', 'ACTIVE']),
-});
-const editSchema = z.object({ ...shared, sku: z.string().optional(), status: z.string().optional() });
-type FormValues = z.infer<typeof createSchema>;
-
 interface Props {
+  open: boolean;
   /** The product to edit, or undefined to create a new one. */
   product?: Product;
-  open: boolean;
   onClose: () => void;
 }
 
-export function ProductFormDialog({ product, open, onClose }: Props) {
+export function ProductFormDialog({ open, product, onClose }: Props) {
   return (
     <Modal isOpen={open} title={product ? `Edit ${product.name}` : 'New product'} onClose={onClose}>
       {/* Mounted only while open, so the form starts fresh every time. */}
@@ -51,15 +35,18 @@ export function ProductFormDialog({ product, open, onClose }: Props) {
 }
 
 function ProductForm({ product, onClose }: Pick<Props, 'product' | 'onClose'>) {
-  const queryClient = useQueryClient();
   const [formError, setFormError] = useState<string | null>(null);
+  const create = useCreateProduct();
+  const update = useUpdateProduct(product?.slug ?? '');
+  const saving = create.isPending || update.isPending;
+
   const {
     register,
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm<FormValues>({
-    resolver: zodResolver(product ? editSchema : createSchema) as never,
+  } = useForm<ProductFormValues>({
+    resolver: zodResolver(product ? editProductFormSchema : createProductFormSchema),
     defaultValues: {
       name: product?.name ?? '',
       sku: product?.sku ?? '',
@@ -71,34 +58,18 @@ function ProductForm({ product, onClose }: Pick<Props, 'product' | 'onClose'>) {
     },
   });
 
-  const save = useMutation({
-    mutationFn: (values: FormValues) => {
-      const body = {
-        name: values.name,
-        barcode: values.barcode || null,
-        category: values.category,
-        description: values.description || null,
-        base_price: values.base_price,
-      };
-      if (product) return updateProduct(product.slug, body);
-      return createProduct({ ...body, sku: values.sku, status: values.status } satisfies ProductInput);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['products'] });
-      toast.success(product ? 'Product updated' : 'Product created');
-      onClose();
-    },
-    onError: (error) => {
-      const apiError = toApiError(error);
-      const mapped = fieldErrors(apiError.errors, FIELDS);
-      const names = Object.keys(mapped) as (keyof FormValues)[];
-      names.forEach((name) => setError(name, { message: mapped[name] }));
-      setFormError(names.length ? null : apiError.message);
-    },
+  const submit = handleSubmit((values) => {
+    const callbacks = {
+      onSuccess: onClose,
+      onError: (error: unknown) => setFormError(applyApiError(error, setError, FIELDS)),
+    };
+    const payload = toProductPayload(values);
+    if (product) update.mutate(payload, callbacks);
+    else create.mutate({ ...payload, sku: values.sku, status: values.status }, callbacks);
   });
 
   return (
-    <form onSubmit={handleSubmit((values) => save.mutate(values))} noValidate className="space-y-3">
+    <form onSubmit={submit} noValidate className="space-y-3">
       {formError && (
         <p role="alert" className="rounded-ui border border-danger p-3 text-sm text-danger">
           {formError}
@@ -106,12 +77,7 @@ function ProductForm({ product, onClose }: Pick<Props, 'product' | 'onClose'>) {
       )}
       <TextField label="Name" error={errors.name?.message} {...register('name')} />
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField
-          label="SKU"
-          disabled={!!product}
-          error={errors.sku?.message}
-          {...register('sku')}
-        />
+        <TextField label="SKU" disabled={!!product} error={errors.sku?.message} {...register('sku')} />
         <TextField label="Barcode (optional)" error={errors.barcode?.message} {...register('barcode')} />
         <TextField label="Category" error={errors.category?.message} {...register('category')} />
         <TextField
@@ -132,7 +98,7 @@ function ProductForm({ product, onClose }: Pick<Props, 'product' | 'onClose'>) {
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" loading={save.isPending}>
+        <Button type="submit" loading={saving}>
           {product ? 'Save changes' : 'Create product'}
         </Button>
       </div>
