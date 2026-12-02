@@ -16,7 +16,7 @@ export interface PageMeta {
 export interface OutletRef {
   slug: string;
   name: string;
-  status: string;
+  status: OutletStatus;
 }
 
 export interface AuthUser {
@@ -162,4 +162,28 @@ export interface OutletSummary {
   total_units: number;
   days: { date: string; revenue: string; units: number }[];
   top_products: TopProduct[];
+}
+
+export interface SaleItem {
+  product_slug: string;
+  sku: string;
+  name: string;
+  quantity: number;
+  unit_price: string;
+  line_total: string;
+}
+
+/** A sale as the API returns it: the receipt. */
+export interface Sale {
+  receipt_no: number;
+  receipt_code: string;
+  status: 'COMPLETED' | 'VOIDED';
+  payment_method: 'CASH' | 'CARD';
+  total_amount: string;
+  created_at: string;
+  cashier: { username: string; name: string } | null;
+  voided_at: string | null;
+  voided_by: { username: string; name: string } | null;
+  void_reason: string | null;
+  items?: SaleItem[];
 }

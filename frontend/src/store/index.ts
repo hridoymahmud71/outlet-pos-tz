@@ -11,9 +11,10 @@ import {
 } from 'redux-persist';
 import storage from 'redux-persist/lib/storage';
 import authReducer from './authSlice';
+import posReducer from './posSlice';
 import uiReducer from './uiSlice';
 
-const rootReducer = combineReducers({ auth: authReducer, ui: uiReducer });
+const rootReducer = combineReducers({ auth: authReducer, ui: uiReducer, pos: posReducer });
 
 /** Builds a store. Tests pass a storage stub and preloaded state. */
 export const createAppStore = (preloadedState?: Partial<ReturnType<typeof rootReducer>>) =>

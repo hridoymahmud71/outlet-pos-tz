@@ -8,7 +8,8 @@ import { queryClient } from '@/lib/queryClient';
 import { toast } from '@/lib/toast';
 import { store } from '@/store';
 import { logout, setSession } from '@/store/authSlice';
-import type { LoginResult } from '@/types/api';
+import { resetPos } from '@/store/posSlice';
+import type { LoginResult, OutletStatus } from '@/types/api';
 
 const reportMeta = { cached: false, generated_at: '2026-02-03T10:00:00Z' };
 const report = (data: unknown) => HttpResponse.json({ status: 200, message: 'OK', data, meta: reportMeta });
@@ -32,12 +33,24 @@ export const hqSession = (permissions: string[]): LoginResult => ({
   permissions,
 });
 
+/** A signed-in outlet user (a cashier by default). */
+export const outletSession = (
+  permissions: string[] = ['pos.sell'],
+  outlet: { slug: string; name: string; status: OutletStatus } = { slug: 'gulshan', name: 'Gulshan', status: 'ACTIVE' }
+): LoginResult => ({
+  token: 'outlet-token',
+  expires_at: '2030-01-01T00:00:00Z',
+  user: { username: 'gulshan-cashier', name: 'Gulshan Cashier', email: 'c@x.test', outlet, roles: [] },
+  permissions,
+});
+
 /** Call from a test file: starts MSW and cleans state after each test. */
 export const setupTestServer = () => {
   beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
   afterEach(() => {
     server.resetHandlers();
     store.dispatch(logout());
+    store.dispatch(resetPos());
     queryClient.clear();
     toast.clear();
   });
