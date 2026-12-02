@@ -168,4 +168,4 @@ Every event uses the envelope `{ event_id, type, version, occurred_at, actor_use
 | M7 | Dockerfiles, docker-compose, deployment | |
 | M8 | README + architecture document | |
 
-**Git flow:** `main` ← `dev` ← `<project>-<type>/<name>`, e.g. `backend-feature/m1-database`, `frontend-bugfix/cart-total` (project: backend · frontend · repo; type: feature · bugfix · quickfix). Work branches merge into `dev`, and `dev` is tested before merging into `main`. Commits follow the Conventional Commits format.
+**Git flow:** `main` ← `backend-dev` (backend and repo work) and `main` ← `frontend-dev` (frontend work), each fed by `<project>-<type>/<name>` branches, e.g. `backend-feature/m1-database`, `frontend-bugfix/cart-total` (project: backend · frontend · repo; type: feature · bugfix · quickfix). Work branches merge into their integration branch with `--no-ff`, which is tested locally; it is merged into `main` once that part of the project is complete. Commits follow the Conventional Commits format.
