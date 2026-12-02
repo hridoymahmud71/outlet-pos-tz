@@ -113,11 +113,12 @@ The docs are hand-written YAML next to each module (`src/modules/<module>/<modul
 
 ## Tests
 
-`node:test` + `supertest` against a real, separate Postgres database (`<DB_NAME>_e2e`, never your dev data).
+Jest + ts-jest + supertest against a real, separate Postgres database (`<DB_NAME>_e2e`, never your dev data).
 
 ```powershell
-npm test          # recreate the test DB, apply migrations, run everything
-npm run test:run  # run again without resetting the DB
+npm test            # recreate the test DB, apply migrations, run everything
+npm run test:run    # run again without resetting the DB
+npm run test:watch  # re-run on change
 ```
 
 ## CORS

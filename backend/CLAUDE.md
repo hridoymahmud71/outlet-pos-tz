@@ -28,9 +28,10 @@ Express 4 + TypeScript 5.9 + Sequelize 6 + PostgreSQL. Follows the house convent
 - `npm run build` copies the YAML into `dist/` (`scripts/copy-swagger.js`).
 
 ## Tests
-- Runner: built-in `node:test` + `supertest` against the Express app, real Postgres (no mocks for the DB). Files: `tests/integration/*.test.ts`, helpers in `tests/helpers/`.
-- `npm test` drops/recreates a **separate** database (`<DB_NAME>_e2e`, override with `TEST_DB_NAME`), applies all migrations, then runs the suite. `npm run test:run` skips the reset. `tests/setup/env.ts` refuses any DB name that isn't clearly a test DB.
-- **Every module ships with its tests in the same commit** (happy path, permission/scope failures, validation, conflicts). Each test file creates its own data with unique names and closes the pool in `after()`.
+- Runner: **Jest + ts-jest + supertest** against the Express app and a real Postgres (no DB mocks). Files: `tests/integration/*.test.ts`, helpers in `tests/helpers/` (`factory.ts` builds admins, outlets, managers, roles, staff). The test-stack choice was made by the user, see the README.
+- `npm test` drops/recreates a **separate** database (`<DB_NAME>_e2e`, override with `TEST_DB_NAME`), applies all migrations, then runs Jest. `npm run test:run` skips the reset; `npm run test:watch` watches. `tests/setup/env.ts` (Jest `setupFiles`) refuses any DB name that is not clearly a test DB.
+- Jest only transpiles (`isolatedModules`); `npm run typecheck` is what type-checks tests.
+- **Every module ships with its tests in the same commit** (happy path, permission/scope failures, validation, conflicts). Each test file creates its own data with unique names (`uid()`) and closes the pool in `afterAll`. Files run one at a time (`maxWorkers: 1`) because they share one database.
 
 ## Database
 - Schema changes are raw-SQL Umzug migrations in `backend/migrations/YYYY-MM/DD/YYYY-MM-DD-NNN-name.sql` + `.down.sql` (outside `src/`), each in a transaction; create with `npm run migrate:create -- name`. Never `sequelize.sync()`. Never edit an applied migration: add a new one.

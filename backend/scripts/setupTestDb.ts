@@ -25,11 +25,16 @@ const main = async () => {
   await admin.end();
 
   const applied = await migrator.up();
-  console.log(`Test database "${NAME}" ready (${applied.length} migrations applied)`);
+  console.log(
+    `Test database "${NAME}" ready (${applied.length} migrations applied)`
+  );
   await sequelize.close();
 };
 
 main().catch((error) => {
-  console.error('Test database setup failed:', error instanceof Error ? error.message : error);
+  console.error(
+    'Test database setup failed:',
+    error instanceof Error ? error.message : error
+  );
   process.exit(1);
 });

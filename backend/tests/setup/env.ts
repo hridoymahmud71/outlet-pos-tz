@@ -10,7 +10,9 @@ const devDb = process.env.DB_NAME;
 const testDb = process.env.TEST_DB_NAME || `${devDb ?? 'outletpos'}_e2e`;
 
 if (!testDb.includes('test') || testDb === devDb) {
-  throw new Error(`Refusing to run tests against "${testDb}": the name must contain "test" and differ from DB_NAME.`);
+  throw new Error(
+    `Refusing to run tests against "${testDb}": the name must contain "test" and differ from DB_NAME.`
+  );
 }
 
 process.env.NODE_ENV = 'test';
