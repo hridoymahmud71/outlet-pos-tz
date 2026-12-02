@@ -1,0 +1,65 @@
+import { Outlet } from '../../models';
+import { buildPaginationMeta, toPageParams } from '../../utils/pagination.utils';
+import { outletsService } from '../outlets/outlets.service';
+import { auditRepository } from './audit.repository';
+import { ListAuditQuery } from './audit.validation';
+
+type AuditRow = Awaited<ReturnType<typeof auditRepository.list>>['rows'][number] & {
+  actor?: { username: string; name: string } | null;
+  outlet?: { slug: string; name: string } | null;
+};
+
+export const toAuditView = (row: AuditRow) => ({
+  event_id: row.event_id,
+  event_type: row.event_type,
+  actor: row.actor ? { username: row.actor.username, name: row.actor.name } : null,
+  outlet: row.outlet ? { slug: row.outlet.slug, name: row.outlet.name } : null,
+  entity_type: row.entity_type,
+  entity_id: row.entity_id,
+  payload: row.payload,
+  created_at: row.created_at,
+});
+
+const startOfDay = (day?: string) =>
+  day ? new Date(`${day}T00:00:00.000Z`) : undefined;
+const startOfNextDay = (day?: string) => {
+  if (!day) return undefined;
+  const end = new Date(`${day}T00:00:00.000Z`);
+  end.setUTCDate(end.getUTCDate() + 1);
+  return end;
+};
+
+class AuditService {
+  private async run(query: ListAuditQuery, outletId?: number) {
+    const page = toPageParams(query);
+    const { rows, count } = await auditRepository.list(
+      {
+        outletId,
+        eventType: query.event_type,
+        entityType: query.entity_type,
+        entityId: query.entity_id,
+        from: startOfDay(query.from),
+        to: startOfNextDay(query.to),
+      },
+      page
+    );
+    return {
+      items: rows.map((row) => toAuditView(row as AuditRow)),
+      meta: buildPaginationMeta(count, page),
+    };
+  }
+
+  /** HQ: every outlet, optionally narrowed with ?outlet=slug (404 if unknown). */
+  async listAll(query: ListAuditQuery) {
+    const outlet = query.outlet
+      ? await outletsService.getBySlugOrFail(query.outlet)
+      : undefined;
+    return this.run(query, outlet?.id);
+  }
+
+  listForOutlet(outlet: Outlet, query: ListAuditQuery) {
+    return this.run(query, outlet.id);
+  }
+}
+
+export const auditService = new AuditService();

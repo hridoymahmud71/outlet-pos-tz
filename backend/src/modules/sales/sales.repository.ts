@@ -36,7 +36,10 @@ class SalesRepository {
     );
   }
 
-  /** Conditional decrement: succeeds only if enough stock is there at the moment of the write. */
+  /**
+   * Conditional decrement: succeeds only if enough stock is there at the moment of the
+   * write. Returns the stock left and the low stock threshold, or null if refused.
+   */
   async takeStock(
     outletId: number,
     productId: number,
@@ -47,10 +50,11 @@ class SalesRepository {
       `UPDATE outlet_inventory
           SET quantity = quantity - :quantity, updated_at = now()
         WHERE outlet_id = :outletId AND product_id = :productId AND quantity >= :quantity
-        RETURNING quantity`,
+        RETURNING quantity, low_stock_threshold`,
       { replacements: { outletId, productId, quantity }, transaction }
     );
-    return (rows as unknown[]).length > 0;
+    const found = (rows as { quantity: number; low_stock_threshold: number }[])[0];
+    return found ?? null;
   }
 
   async availableStock(outletId: number, productId: number, transaction: Transaction) {
@@ -148,7 +152,7 @@ class SalesRepository {
     });
   }
 
-  /** Flips COMPLETED to VOIDED once; returns the sale id, or null if it was not COMPLETED. */
+  /** Flips COMPLETED to VOIDED once; returns the sale, or null if it was not COMPLETED. */
   async markVoided(
     outletId: number,
     receiptNo: number,
@@ -160,16 +164,32 @@ class SalesRepository {
       `UPDATE sales
           SET status = 'VOIDED', voided_at = now(), voided_by = :userId, void_reason = :reason
         WHERE outlet_id = :outletId AND receipt_no = :receiptNo AND status = 'COMPLETED'
-        RETURNING id`,
+        RETURNING id, receipt_code, total_amount, created_at`,
       { replacements: { outletId, receiptNo, userId, reason }, transaction }
     );
-    const found = (rows as { id: string | number }[])[0];
-    return found ? Number(found.id) : null;
+    const found = (
+      rows as {
+        id: string | number;
+        receipt_code: string;
+        total_amount: string;
+        created_at: Date;
+      }[]
+    )[0];
+    return found
+      ? {
+          id: Number(found.id),
+          receipt_code: found.receipt_code,
+          total_amount: found.total_amount,
+          created_at: found.created_at,
+        }
+      : null;
   }
 
   itemsOf(saleId: number, transaction: Transaction) {
-    return sequelize.query<{ product_id: number; quantity: number }>(
-      `SELECT product_id, quantity FROM sale_items WHERE sale_id = :saleId ORDER BY product_id`,
+    return sequelize.query<{ product_id: number; slug: string; quantity: number }>(
+      `SELECT si.product_id, p.slug, si.quantity
+         FROM sale_items si JOIN products p ON p.id = si.product_id
+        WHERE si.sale_id = :saleId ORDER BY si.product_id`,
       { replacements: { saleId }, type: QueryTypes.SELECT, transaction }
     );
   }

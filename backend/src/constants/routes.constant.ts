@@ -34,6 +34,10 @@ export const ROUTES = {
     ONE: '/outlets/:outletSlug/sales/:receiptNo',
     VOID: '/outlets/:outletSlug/sales/:receiptNo/void',
   },
+  AUDIT: {
+    BASE: '/audit-logs',
+    OUTLET: '/outlets/:outletSlug/audit-logs',
+  },
   PERMISSIONS: '/permissions',
   ROLES: {
     HQ: '/hq/roles',

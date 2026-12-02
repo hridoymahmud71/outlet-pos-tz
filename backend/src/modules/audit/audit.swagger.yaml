@@ -1,0 +1,133 @@
+paths:
+  /audit-logs:
+    get:
+      tags: [Audit]
+      summary: List the audit log of every outlet and HQ
+      description: >
+        Needs `audit.view_all` (HQ). Newest first. Every change in the system (outlets,
+        users, roles, products, assignments, stock, sales and voids) is recorded after it
+        commits, with who did it. The log is append-only: there is no endpoint to change or
+        delete entries.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/AuditEventType'
+        - $ref: '#/components/parameters/AuditEntityType'
+        - $ref: '#/components/parameters/AuditEntityId'
+        - name: outlet
+          in: query
+          description: Only events of this outlet (slug)
+          schema: { type: string }
+        - $ref: '#/components/parameters/AuditFrom'
+        - $ref: '#/components/parameters/AuditTo'
+      responses:
+        '200':
+          $ref: '#/components/responses/AuditList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /outlets/{outletSlug}/audit-logs:
+    get:
+      tags: [Audit]
+      summary: List the audit log of one outlet
+      description: >
+        Needs `outlet.audit.view`. Outlet staff see only their own outlet, HQ users with the
+        permission can see any.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/AuditEventType'
+        - $ref: '#/components/parameters/AuditEntityType'
+        - $ref: '#/components/parameters/AuditEntityId'
+        - $ref: '#/components/parameters/AuditFrom'
+        - $ref: '#/components/parameters/AuditTo'
+      responses:
+        '200':
+          $ref: '#/components/responses/AuditList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  parameters:
+    AuditEventType:
+      name: event_type
+      in: query
+      description: For example sale.completed, product.status_changed
+      schema: { type: string }
+    AuditEntityType:
+      name: entity_type
+      in: query
+      description: outlet, user, role, product or sale
+      schema: { type: string }
+    AuditEntityId:
+      name: entity_id
+      in: query
+      description: Slug, username or receipt code of the thing that changed
+      schema: { type: string }
+    AuditFrom:
+      name: from
+      in: query
+      description: First day, inclusive, UTC
+      schema: { type: string, format: date }
+    AuditTo:
+      name: to
+      in: query
+      description: Last day, inclusive, UTC
+      schema: { type: string, format: date }
+  responses:
+    AuditList:
+      description: Page of audit entries
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer, example: 200 }
+              message: { type: string, example: OK }
+              data:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditEntry'
+              meta:
+                $ref: '#/components/schemas/PaginationMeta'
+  schemas:
+    AuditEntry:
+      type: object
+      properties:
+        event_id: { type: string, format: uuid }
+        event_type: { type: string, example: sale.completed }
+        actor:
+          type: object
+          nullable: true
+          description: null for system events
+          properties:
+            username: { type: string }
+            name: { type: string }
+        outlet:
+          type: object
+          nullable: true
+          description: null for HQ-level events
+          properties:
+            slug: { type: string }
+            name: { type: string }
+        entity_type: { type: string, example: sale }
+        entity_id: { type: string, example: GUL-000042 }
+        payload:
+          type: object
+          description: Event details, never secrets such as passwords
+        created_at: { type: string, format: date-time }

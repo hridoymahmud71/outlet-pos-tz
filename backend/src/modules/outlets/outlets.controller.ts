@@ -19,6 +19,14 @@ import {
   outletSlugParamSchema,
   updateOutletSchema,
 } from './outlets.validation';
+import { PublishEvent } from '../../decorators/events/publishEvent.decorator';
+import {
+  managerAppointed,
+  managerRemoved,
+  outletCreated,
+  outletStatusChanged,
+  outletUpdated,
+} from './outlets.events';
 
 class OutletsController {
   @Authenticated()
@@ -40,6 +48,7 @@ class OutletsController {
   @Authenticated()
   @RequirePermission(PERMISSION.OUTLETS_MANAGE)
   @ValidateRequest(createOutletSchema)
+  @PublishEvent(outletCreated)
   async create(req: Request, res: Response) {
     sendSuccess(
       res,
@@ -54,6 +63,7 @@ class OutletsController {
   @OutletScope()
   @ValidateParams(outletSlugParamSchema)
   @ValidateRequest(updateOutletSchema)
+  @PublishEvent(outletUpdated)
   async update(req: Request, res: Response) {
     const outlet = await outletsService.rename(req.outlet!, req.body.name);
     sendSuccess(res, 200, 'Outlet updated', outlet);
@@ -64,6 +74,7 @@ class OutletsController {
   @OutletScope()
   @ValidateParams(outletSlugParamSchema)
   @ValidateRequest(changeStatusSchema)
+  @PublishEvent(outletStatusChanged)
   async changeStatus(req: Request, res: Response) {
     const outlet = await outletsService.changeStatus(
       req.outlet!,
@@ -85,6 +96,7 @@ class OutletsController {
   @OutletScope()
   @ValidateParams(outletSlugParamSchema)
   @ValidateRequest(appointManagerSchema)
+  @PublishEvent(managerAppointed)
   async appointManager(req: Request, res: Response) {
     const manager = await outletsService.appointManager(
       req.outlet!,
@@ -98,6 +110,7 @@ class OutletsController {
   @RequirePermission(PERMISSION.OUTLETS_MANAGE)
   @OutletScope()
   @ValidateParams(managerParamSchema)
+  @PublishEvent(managerRemoved)
   async removeManager(req: Request, res: Response) {
     await outletsService.removeManager(req.outlet!, req.params.username);
     sendSuccess(res, 200, 'Manager removed');

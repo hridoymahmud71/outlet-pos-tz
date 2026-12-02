@@ -16,6 +16,8 @@ import {
   productSlugParamSchema,
   updateProductSchema,
 } from './products.validation';
+import { PublishEvent } from '../../decorators/events/publishEvent.decorator';
+import { productCreated, productStatusChanged, productUpdated } from './products.events';
 
 class ProductsController {
   @Authenticated()
@@ -36,6 +38,7 @@ class ProductsController {
   @Authenticated()
   @RequirePermission(PERMISSION.CATALOG_MANAGE)
   @ValidateRequest(createProductSchema)
+  @PublishEvent(productCreated)
   async create(req: Request, res: Response) {
     sendSuccess(res, 201, 'Product created', await productsService.create(req.body));
   }
@@ -44,6 +47,7 @@ class ProductsController {
   @RequirePermission(PERMISSION.CATALOG_MANAGE)
   @ValidateParams(productSlugParamSchema)
   @ValidateRequest(updateProductSchema)
+  @PublishEvent(productUpdated)
   async update(req: Request, res: Response) {
     const product = await productsService.update(req.params.productSlug, req.body);
     sendSuccess(res, 200, 'Product updated', product);
@@ -53,6 +57,7 @@ class ProductsController {
   @RequirePermission(PERMISSION.CATALOG_MANAGE)
   @ValidateParams(productSlugParamSchema)
   @ValidateRequest(changeProductStatusSchema)
+  @PublishEvent(productStatusChanged)
   async changeStatus(req: Request, res: Response) {
     const product = await productsService.changeStatus(
       req.params.productSlug,
