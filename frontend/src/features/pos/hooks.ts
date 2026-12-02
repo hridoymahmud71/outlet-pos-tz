@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useStore } from 'react-redux';
 import type { RootState } from '@/store';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -21,9 +21,14 @@ import {
 import { toast } from '@/lib/toast';
 import type { OutletAssignment, OutletStatus, Sale } from '@/types/api';
 import { createSale } from './api';
-import { catalogQuery, posKeys } from './queries';
+import { catalogQuery, categoriesQuery, lookupQuery, posKeys, type CatalogFilters } from './queries';
 
-export const useCatalog = (outletSlug: string, search = '') => useQuery(catalogQuery(outletSlug, search));
+/** The products of the till, one page at a time: `fetchNextPage` brings the next page from the server. */
+export const useCatalog = (outletSlug: string, filters: CatalogFilters) =>
+  useInfiniteQuery(catalogQuery(outletSlug, filters));
+
+/** The category tabs, from the server, whatever has or has not been loaded yet. */
+export const useCatalogCategories = (outletSlug: string) => useQuery(categoriesQuery(outletSlug));
 
 /**
  * The outlet's carts and every action on them, so components never touch the store directly.
@@ -93,7 +98,7 @@ export const useCheckout = (outletSlug: string) => {
       dispatch(checkoutDone({ outletSlug }));
     },
     // Stock changed (or a product went away): show the fresh numbers either way.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: posKeys.catalog(outletSlug) }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: posKeys.outlet(outletSlug) }),
   });
 };
 
@@ -104,7 +109,7 @@ export const useCheckout = (outletSlug: string) => {
 export const useScan = (outletSlug: string, add: (item: OutletAssignment) => void) => {
   const queryClient = useQueryClient();
   return async (code: string): Promise<boolean> => {
-    const items = await queryClient.fetchQuery(catalogQuery(outletSlug, code));
+    const { items } = await queryClient.fetchQuery(lookupQuery(outletSlug, code));
     const exact = items.filter(
       (item) => item.barcode === code || item.sku.toLowerCase() === code.toLowerCase()
     );

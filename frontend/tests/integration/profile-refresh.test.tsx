@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { store } from '@/store';
 import { hqSession, openApp, outletSession, server, setupTestServer, signIn } from '../helpers/app';
+import { catalogHandlers } from '../helpers/catalog';
 
 setupTestServer();
 
@@ -14,7 +15,7 @@ describe('permissions are refreshed from the server', () => {
     const me = hqSession(['pos.sell', 'outlets.access']);
     server.use(
       http.get('*/api/v1/auth/me', () => ok({ user: me.user, permissions: me.permissions })),
-      http.get('*/api/v1/outlets/gulshan/catalog', () => ok([]))
+      ...catalogHandlers([]).handlers
     );
     const router = await openApp('/outlet/gulshan/pos');
     expect(router.state.location.pathname).toBe('/outlet/gulshan/pos');
@@ -34,7 +35,7 @@ describe('permissions are refreshed from the server', () => {
     const closed = outletSession(['pos.sell'], { slug: 'gulshan', name: 'Gulshan', status: 'TEMPORARILY_CLOSED' });
     server.use(
       http.get('*/api/v1/auth/me', () => ok({ user: closed.user, permissions: closed.permissions })),
-      http.get('*/api/v1/outlets/gulshan/catalog', () => ok([]))
+      ...catalogHandlers([]).handlers
     );
     await openApp('/outlet/gulshan/pos');
     expect(await screen.findByText(/temporarily closed, so sales are switched off/)).toBeInTheDocument();

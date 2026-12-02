@@ -1,14 +1,30 @@
 import { api } from '@/lib/api';
-import type { ApiSuccess, OutletAssignment, Sale } from '@/types/api';
+import type { ApiSuccess, OutletAssignment, PageMeta, Sale } from '@/types/api';
+
+/** How many products one request brings. The till asks for the next page as the cashier scrolls. */
+export const CATALOG_PAGE_SIZE = 24;
 
 export interface CatalogParams {
   search?: string;
+  category?: string;
+  page?: number;
+  limit?: number;
 }
 
-/** What this till can sell right now. An outlet's catalog is small, so one page of 100 is all of it. */
-export const getCatalog = async (outletSlug: string, params: CatalogParams) =>
-  (await api.get<ApiSuccess<OutletAssignment[]>>(`/outlets/${outletSlug}/catalog`, { params: { ...params, limit: 100 } }))
-    .data.data;
+export interface CatalogPage {
+  items: OutletAssignment[];
+  meta: PageMeta;
+}
+
+/** One page of what this till can sell right now. Search and category are filtered by the server. */
+export const getCatalogPage = async (outletSlug: string, params: CatalogParams): Promise<CatalogPage> => {
+  const res = await api.get<ApiSuccess<OutletAssignment[]>>(`/outlets/${outletSlug}/catalog`, { params });
+  return { items: res.data.data, meta: res.data.meta! };
+};
+
+/** The categories that have something to sell, for the tabs (so they never depend on what was loaded). */
+export const getCatalogCategories = async (outletSlug: string) =>
+  (await api.get<ApiSuccess<string[]>>(`/outlets/${outletSlug}/catalog/categories`)).data.data;
 
 export interface SaleInput {
   payment_method: 'CASH' | 'CARD';

@@ -1,8 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { vi } from 'vitest';
 import type { OutletAssignment, Sale } from '@/types/api';
 import { hqSession, openApp, outletSession, server, setupTestServer, signIn } from '../helpers/app';
+import { catalogHandlers } from '../helpers/catalog';
 
 setupTestServer();
 
@@ -35,23 +37,10 @@ const CATALOG = [
 
 const ok = (data: unknown, status = 200) => HttpResponse.json({ status, message: 'OK', data }, { status });
 
-/** Answers the catalog like the server: search matches name, SKU or barcode. Records every request. */
+/** Answers the catalog and its categories like the server (search, category, paging) and records each query. */
 const catalogReplies = (items: OutletAssignment[] = CATALOG) => {
-  const calls: URLSearchParams[] = [];
-  server.use(
-    http.get('*/api/v1/outlets/gulshan/catalog', ({ request }) => {
-      const params = new URL(request.url).searchParams;
-      calls.push(params);
-      const search = params.get('search')?.toLowerCase();
-      return ok(
-        search
-          ? items.filter((entry) =>
-              [entry.name, entry.sku, entry.barcode ?? ''].some((text) => text.toLowerCase().includes(search))
-            )
-          : items
-      );
-    })
-  );
+  const { handlers, calls } = catalogHandlers(items);
+  server.use(...handlers);
   return calls;
 };
 
@@ -154,6 +143,143 @@ describe('point of sale: products', () => {
     catalogReplies([]);
     await openPos();
     expect(await screen.findByText('Nothing to sell yet')).toBeInTheDocument();
+  });
+});
+
+describe('point of sale: many products', () => {
+  /** `count` products named Product 001, 002 ... alternating between two categories. */
+  const many = (count: number, extra: OutletAssignment[] = []) => [
+    ...Array.from({ length: count }, (_, i) =>
+      item({
+        product_slug: `product-${String(i + 1).padStart(3, '0')}`,
+        sku: `SKU-${i + 1}`,
+        barcode: `300000${i + 1}`,
+        name: `Product ${String(i + 1).padStart(3, '0')}`,
+        category: i % 2 ? 'Odd' : 'Even',
+        quantity: 5,
+      })
+    ),
+    ...extra,
+  ];
+  const tiles = () => document.querySelectorAll('.pos-tile').length;
+  const showMore = () => screen.findByRole('button', { name: 'Show more products' });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks the server for the first page only and says how many there are in all', async () => {
+    const calls = catalogReplies(many(130));
+    await openPos();
+    await screen.findByRole('button', { name: /^Product 001/ });
+    expect(tiles()).toBe(24);
+    expect(screen.getByText('Showing 24 of 130')).toBeInTheDocument();
+    expect(calls[0].get('page')).toBe('1');
+    expect(calls[0].get('limit')).toBe('24');
+  });
+
+  it('brings the next page from the server each time it is asked, until every product is shown', async () => {
+    const calls = catalogReplies(many(130));
+    await openPos();
+    await screen.findByText('Showing 24 of 130');
+    for (const shown of [48, 72, 96, 120]) {
+      await userEvent.click(await showMore());
+      await screen.findByText(`Showing ${shown} of 130`);
+    }
+    await userEvent.click(await showMore());
+    await screen.findByText('Showing 130 of 130');
+    expect(tiles()).toBe(130);
+    expect(screen.queryByRole('button', { name: 'Show more products' })).not.toBeInTheDocument();
+    expect(calls.map((params) => params.get('page'))).toEqual(['1', '2', '3', '4', '5', '6']);
+    // The last product is past the first hundred, so it was never reachable with a single page of 100.
+    expect(screen.getByRole('button', { name: /^Product 130/ })).toBeInTheDocument();
+  });
+
+  it('loads the next page by itself when the end of the list scrolls into view', async () => {
+    const watchers: IntersectionObserverCallback[] = [];
+    class FakeObserver {
+      constructor(callback: IntersectionObserverCallback) {
+        watchers.push(callback);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    }
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    const calls = catalogReplies(many(60));
+    await openPos();
+    await screen.findByText('Showing 24 of 60');
+    expect(calls).toHaveLength(1);
+    act(() => watchers.at(-1)!([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+    await screen.findByText('Showing 48 of 60');
+    expect(calls.map((params) => params.get('page'))).toEqual(['1', '2']);
+  });
+
+  it('searches on the server from the first page, without keeping the pages loaded before', async () => {
+    const calls = catalogReplies(many(130));
+    await openPos();
+    await screen.findByText('Showing 24 of 130');
+    await userEvent.click(await showMore());
+    await screen.findByText('Showing 48 of 130');
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search products' }), 'Product 05');
+    await screen.findByText('Showing 10 of 10');
+    expect(tiles()).toBe(10);
+    const search = calls.filter((params) => params.get('search') === 'Product 05');
+    expect(search).toHaveLength(1);
+    expect(search[0].get('page')).toBe('1');
+  });
+
+  it('filters by category on the server, from the first page', async () => {
+    const calls = catalogReplies(many(130));
+    await openPos();
+    await screen.findByText('Showing 24 of 130');
+    await userEvent.click(screen.getByRole('tab', { name: 'Odd' }));
+    await screen.findByText('Showing 24 of 65');
+    const odd = calls.filter((params) => params.get('category') === 'Odd');
+    expect(odd).toHaveLength(1);
+    expect(odd[0].get('page')).toBe('1');
+    expect(document.querySelectorAll('.pos-tile')[0]).toHaveTextContent('Product 002');
+  });
+
+  it('shows a tab for every category, even one that is not among the products loaded so far', async () => {
+    catalogReplies(many(130, [item({ product_slug: 'zz', sku: 'ZZ', barcode: null, name: 'Zzz Last', category: 'Socks' })]));
+    await openPos();
+    await screen.findByText('Showing 24 of 131');
+    expect(screen.queryByRole('button', { name: /^Zzz Last/ })).not.toBeInTheDocument(); // not loaded yet
+    expect(screen.getByRole('tab', { name: 'Socks' })).toBeInTheDocument(); // but its tab is there
+  });
+
+  it('says so when a page cannot be loaded and lets the cashier try again', async () => {
+    catalogReplies(many(60));
+    // Added after the normal answers, so it is asked first (MSW checks the newest handler first).
+    let failed = false;
+    server.use(
+      http.get('*/api/v1/outlets/gulshan/catalog', ({ request }) => {
+        if (new URL(request.url).searchParams.get('page') === '2' && !failed) {
+          failed = true;
+          return HttpResponse.json({ status: 409, message: 'Nope' }, { status: 409 });
+        }
+        return undefined;
+      })
+    );
+    await openPos();
+    await screen.findByText('Showing 24 of 60');
+    await userEvent.click(await showMore());
+    expect(await screen.findByText('Could not load more products.')).toBeInTheDocument();
+    expect(tiles()).toBe(24);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText('Showing 48 of 60');
+  });
+
+  it('says there is nothing for a search that matches no product', async () => {
+    catalogReplies(many(30));
+    await openPos();
+    await screen.findByText('Showing 24 of 30');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search products' }), 'nothing like this');
+    expect(await screen.findByText('No products found')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Odd' })).toBeInTheDocument();
   });
 });
 
@@ -319,11 +445,11 @@ describe('point of sale: checkout', () => {
   });
 
   it('refreshes the stock after a sale, so the tiles show the new numbers', async () => {
-    let stock = 10;
+    const stocked = [item({ quantity: 10 })];
     server.use(
-      http.get('*/api/v1/outlets/gulshan/catalog', () => ok([item({ quantity: stock })])),
+      ...catalogHandlers(stocked).handlers,
       http.post('*/api/v1/outlets/gulshan/sales', () => {
-        stock = 7;
+        stocked[0] = item({ quantity: 7 });
         return ok(sale(), 201);
       })
     );
