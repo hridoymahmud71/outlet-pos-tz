@@ -1,0 +1,328 @@
+// OutletPOS — paste this whole file into https://dbdiagram.io (DBML)
+// Public diagram: https://dbdiagram.io/d/6b0fc4136693da12cf1c8434
+// Source of truth: schema.sql + indexing.sql. Enums below are shown for readability;
+// in PostgreSQL they are VARCHAR columns with CHECK constraints.
+
+Project OutletPOS {
+  database_type: 'PostgreSQL'
+  Note: 'Multi-outlet clothing retail POS: HQ master catalog, per-outlet pricing and stock, concurrency-safe sales with per-outlet receipt numbers, scoped RBAC, event-fed audit and reports.'
+}
+
+Enum outlet_status {
+  UPCOMING
+  ACTIVE
+  TEMPORARILY_CLOSED
+  CLOSED
+}
+
+Enum product_status {
+  UPCOMING
+  ACTIVE
+  INACTIVE
+  DISCONTINUED [note: 'clearance: sellable while stock > 0, never restocked']
+}
+
+Enum scope {
+  HQ
+  OUTLET
+}
+
+Enum payment_method {
+  CASH
+  CARD
+}
+
+Enum sale_status {
+  COMPLETED
+  VOIDED
+}
+
+TableGroup organisation {
+  outlets
+}
+
+TableGroup identity_access {
+  users
+  user_tokens
+  permissions
+  roles
+  role_permissions
+  user_roles
+}
+
+TableGroup catalog {
+  products
+  outlet_products
+}
+
+TableGroup store_operations {
+  outlet_inventory
+  outlet_receipt_counters
+  sales
+  sale_items
+}
+
+TableGroup audit_reporting {
+  audit_logs
+  outlet_daily_product_sales
+}
+
+// ---------------------------------------------------------------------------
+// Organisation
+// ---------------------------------------------------------------------------
+Table outlets {
+  id bigint [pk, increment]
+  slug varchar(80) [not null, unique, note: 'URL name, e.g. gulshan']
+  code varchar(10) [not null, unique, note: 'receipt prefix, e.g. GUL']
+  name varchar(120) [not null]
+  status outlet_status [not null, default: 'UPCOMING']
+  status_changed_at timestamptz [not null, default: `now()`]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  Note: 'Stores in the chain. Never deleted: lifecycle status instead.'
+}
+
+// ---------------------------------------------------------------------------
+// Identity & access
+// ---------------------------------------------------------------------------
+Table users {
+  id bigint [pk, increment]
+  outlet_id bigint [null, note: 'NULL = HQ user; one outlet per user']
+  name varchar(120) [not null]
+  username varchar(60) [not null, unique, note: 'slug, used in staff URLs']
+  email varchar(254) [not null, unique, note: 'login, stored lowercase']
+  password_hash varchar(255) [not null]
+  is_active boolean [not null, default: true]
+  last_login_at timestamptz [null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    outlet_id [name: 'ix_users_outlet_id']
+  }
+}
+
+Table user_tokens {
+  id uuid [pk, note: 'JWT jti']
+  user_id bigint [not null]
+  token_hash char(64) [not null, note: 'sha256(jti + secret)']
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id [name: 'ix_user_tokens_user_id']
+    expires_at [name: 'ix_user_tokens_expires_at']
+  }
+  Note: 'Server-side record of issued tokens: logout and forced logout revoke them.'
+}
+
+Table permissions {
+  id bigint [pk, increment]
+  code varchar(60) [not null, unique, note: 'e.g. pos.sell, catalog.manage']
+  scope scope [not null]
+  description varchar(255) [not null]
+  Note: 'Fixed catalog seeded by migration; no API to create.'
+}
+
+Table roles {
+  id bigint [pk, increment]
+  outlet_id bigint [null, note: 'NULL = HQ role']
+  scope scope [not null, note: 'HQ <=> outlet_id NULL']
+  name varchar(80) [not null]
+  slug varchar(80) [not null]
+  is_system boolean [not null, default: false, note: 'Super Admin / Outlet Manager']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (outlet_id, slug) [unique, name: 'uq_roles_outlet_slug', note: 'NULLS NOT DISTINCT: HQ slugs unique too']
+  }
+}
+
+Table role_permissions {
+  role_id bigint [not null]
+  permission_id bigint [not null]
+
+  indexes {
+    (role_id, permission_id) [pk]
+    permission_id [name: 'ix_role_permissions_permission_id']
+  }
+}
+
+Table user_roles {
+  user_id bigint [not null]
+  role_id bigint [not null]
+  assigned_by bigint [null]
+  assigned_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, role_id) [pk]
+    role_id [name: 'ix_user_roles_role_id']
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Catalog
+// ---------------------------------------------------------------------------
+Table products {
+  id bigint [pk, increment]
+  slug varchar(120) [not null, unique]
+  sku varchar(40) [not null, unique]
+  barcode varchar(40) [null, unique]
+  name varchar(160) [not null]
+  category varchar(60) [not null]
+  description text [null]
+  base_price "numeric(12,2)" [not null, note: '>= 0']
+  status product_status [not null, default: 'UPCOMING']
+  status_changed_at timestamptz [not null, default: `now()`]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (status, category) [name: 'ix_products_status_category']
+    name [type: gin, name: 'ix_products_name_trgm', note: 'gin_trgm_ops']
+    sku [type: gin, name: 'ix_products_sku_trgm', note: 'gin_trgm_ops']
+  }
+  Note: 'HQ master catalog. Each product is one sellable unit.'
+}
+
+Table outlet_products {
+  outlet_id bigint [not null]
+  product_id bigint [not null]
+  price_override "numeric(12,2)" [null, note: 'NULL = base_price']
+  is_active boolean [not null, default: true, note: 'per-outlet listing switch']
+  assigned_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (outlet_id, product_id) [pk]
+    product_id [name: 'ix_outlet_products_product_id']
+  }
+  Note: 'HQ assigns products to outlets and can override the price per outlet.'
+}
+
+// ---------------------------------------------------------------------------
+// Store operations
+// ---------------------------------------------------------------------------
+Table outlet_inventory {
+  outlet_id bigint [not null]
+  product_id bigint [not null]
+  quantity integer [not null, default: 0, note: 'CHECK >= 0']
+  low_stock_threshold integer [not null, default: 5]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (outlet_id, product_id) [pk]
+  }
+  Note: 'Stock per outlet per assigned product. fillfactor = 80 (HOT updates).'
+}
+
+Table outlet_receipt_counters {
+  outlet_id bigint [pk]
+  last_number bigint [not null, default: 0]
+  updated_at timestamptz [not null, default: `now()`]
+  Note: 'Row lock serialises receipt numbering per outlet. fillfactor = 80.'
+}
+
+Table sales {
+  id bigint [pk, increment]
+  outlet_id bigint [not null]
+  receipt_no bigint [not null, note: 'sequential per outlet']
+  receipt_code varchar(30) [not null, unique, note: 'e.g. GUL-000042']
+  total_amount "numeric(12,2)" [not null]
+  payment_method payment_method [not null]
+  status sale_status [not null, default: 'COMPLETED']
+  idempotency_key uuid [not null]
+  request_hash char(64) [not null]
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+  voided_at timestamptz [null]
+  voided_by bigint [null]
+  void_reason varchar(255) [null]
+
+  indexes {
+    (outlet_id, receipt_no) [unique, name: 'uq_sales_outlet_receipt_no']
+    (outlet_id, idempotency_key) [unique, name: 'uq_sales_outlet_idempotency_key']
+    (outlet_id, created_at) [name: 'ix_sales_outlet_created_at', note: 'created_at DESC']
+  }
+  Note: 'Created only after payment. Void fields are all set iff status = VOIDED.'
+}
+
+Table sale_items {
+  id bigint [pk, increment]
+  sale_id bigint [not null]
+  product_id bigint [not null]
+  quantity integer [not null, note: '> 0']
+  unit_price "numeric(12,2)" [not null, note: 'price charged (snapshot)']
+  line_total "numeric(12,2)" [not null, note: '= unit_price * quantity']
+
+  indexes {
+    (sale_id, product_id) [unique, name: 'uq_sale_items_sale_product']
+    product_id [name: 'ix_sale_items_product_id']
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Audit & reporting
+// ---------------------------------------------------------------------------
+Table audit_logs {
+  id bigint [pk, increment]
+  event_id uuid [not null, unique]
+  event_type varchar(60) [not null]
+  actor_user_id bigint [null]
+  outlet_id bigint [null]
+  entity_type varchar(40) [not null]
+  entity_id varchar(80) [not null]
+  payload jsonb [not null, default: '{}']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (outlet_id, created_at) [name: 'ix_audit_logs_outlet_created_at']
+    (event_type, created_at) [name: 'ix_audit_logs_event_type_created_at']
+    (entity_type, entity_id) [name: 'ix_audit_logs_entity']
+  }
+  Note: 'Written by an event listener after commit.'
+}
+
+Table outlet_daily_product_sales {
+  outlet_id bigint [not null]
+  sales_date date [not null, note: 'business day (BUSINESS_TZ)']
+  product_id bigint [not null]
+  quantity integer [not null]
+  revenue "numeric(14,2)" [not null]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (outlet_id, sales_date, product_id) [pk]
+    sales_date [name: 'ix_outlet_daily_product_sales_sales_date']
+  }
+  Note: 'Report read model, recalculated per outlet-day by the sale listeners (COMPLETED only).'
+}
+
+// ---------------------------------------------------------------------------
+// Relationships
+// ---------------------------------------------------------------------------
+Ref: users.outlet_id > outlets.id
+Ref: user_tokens.user_id > users.id [delete: cascade]
+Ref: roles.outlet_id > outlets.id
+Ref: role_permissions.role_id > roles.id [delete: cascade]
+Ref: role_permissions.permission_id > permissions.id
+Ref: user_roles.user_id > users.id [delete: cascade]
+Ref: user_roles.role_id > roles.id [delete: restrict]
+Ref: user_roles.assigned_by > users.id
+
+Ref: outlet_products.outlet_id > outlets.id
+Ref: outlet_products.product_id > products.id
+Ref: outlet_inventory.(outlet_id, product_id) - outlet_products.(outlet_id, product_id)
+Ref: outlet_receipt_counters.outlet_id - outlets.id
+
+Ref: sales.outlet_id > outlets.id
+Ref: sales.created_by > users.id
+Ref: sales.voided_by > users.id
+Ref: sale_items.sale_id > sales.id [delete: cascade]
+Ref: sale_items.product_id > products.id
+
+Ref: audit_logs.actor_user_id > users.id
+Ref: audit_logs.outlet_id > outlets.id
+Ref: outlet_daily_product_sales.outlet_id > outlets.id
+Ref: outlet_daily_product_sales.product_id > products.id

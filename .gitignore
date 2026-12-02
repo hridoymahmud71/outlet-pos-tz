@@ -1,0 +1,24 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Local working plan (not part of the submission)
+plan/
+
+# Local-only SQL (may contain passwords)
+*.local.sql
+*.local.ps1
+
+# Editor backups / temp files
+*.bak
+*.orig
+*.swp
+~*
