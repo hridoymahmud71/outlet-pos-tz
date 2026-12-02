@@ -20,6 +20,12 @@ paths:
           in: query
           description: Only events of this outlet (slug)
           schema: { type: string }
+        - name: hq
+          in: query
+          description: >
+            `yes` = only head-office events (the ones that belong to no outlet, such as
+            products, HQ roles and HQ users). Cannot be combined with `outlet`.
+          schema: { type: string, enum: [yes] }
         - $ref: '#/components/parameters/AuditFrom'
         - $ref: '#/components/parameters/AuditTo'
       responses:
