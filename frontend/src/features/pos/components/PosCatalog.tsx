@@ -38,7 +38,14 @@ export function PosCatalog({ outletSlug, filters, onFilters, onAdd }: Props) {
   }
 
   return (
-    <Tabs items={tabs} value={current} onChange={(id) => onFilters({ category: id === ALL ? undefined : id })}>
+    // The tabs stay put and only the products scroll; the padding leaves room for the hover lift and shadow.
+    <Tabs
+      items={tabs}
+      value={current}
+      onChange={(id) => onFilters({ category: id === ALL ? undefined : id })}
+      className="flex min-h-0 flex-1 flex-col"
+      panelClassName="min-h-0 flex-1 overflow-y-auto p-1 pt-4"
+    >
       {shown.length === 0 ? (
         <EmptyState title="No products found">Try another search or category.</EmptyState>
       ) : (
