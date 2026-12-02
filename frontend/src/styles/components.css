@@ -1,0 +1,66 @@
+/* Named classes for anything that would need more than about 5 utilities inline. */
+
+@layer components {
+  .btn {
+    @apply inline-flex h-control items-center justify-center gap-2 rounded-ui px-4 text-sm font-medium;
+    @apply transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+    @apply disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-primary text-primary-foreground hover:bg-primary-hover;
+  }
+  .btn-secondary {
+    @apply border border-border bg-surface text-foreground hover:bg-surface-2;
+  }
+  .btn-danger {
+    @apply bg-danger text-white hover:opacity-90;
+  }
+  .btn-ghost {
+    @apply text-foreground hover:bg-surface-2;
+  }
+
+  .input {
+    @apply h-control w-full rounded-ui border border-border bg-surface px-3 text-sm text-foreground;
+    @apply placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ring;
+    @apply disabled:opacity-60;
+  }
+  .input-invalid {
+    @apply border-danger;
+  }
+
+  .card {
+    @apply rounded-ui border border-border bg-surface;
+  }
+  .field-label {
+    @apply mb-1 block text-sm font-medium;
+  }
+  .field-error {
+    @apply mt-1 text-sm text-danger;
+  }
+  .page-title {
+    @apply text-xl font-semibold tracking-tight;
+  }
+}
+
+/* Console shell: top bar, sidebar (a drawer on phones), main area. */
+@layer components {
+  .shell-header {
+    @apply sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-surface px-3;
+  }
+  .shell-sidebar {
+    @apply fixed inset-y-0 left-0 z-40 w-64 -translate-x-full border-r border-border bg-surface;
+    @apply transition-transform md:top-14 md:z-10 md:translate-x-0;
+  }
+  .shell-sidebar-open {
+    @apply translate-x-0;
+  }
+  .shell-link {
+    @apply flex h-control items-center rounded-ui px-3 text-sm font-medium text-muted hover:bg-surface-2 hover:text-foreground;
+  }
+  .shell-link-active {
+    @apply bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground;
+  }
+  .shell-main {
+    @apply p-4 md:ml-64 md:p-6;
+  }
+}
