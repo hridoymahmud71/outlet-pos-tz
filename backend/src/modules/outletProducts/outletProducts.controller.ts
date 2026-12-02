@@ -66,6 +66,14 @@ class OutletProductsController {
     );
     sendSuccess(res, 200, 'OK', items, meta);
   }
+
+  @Authenticated()
+  @RequirePermission(PERMISSION.CATALOG_VIEW)
+  @OutletScope()
+  @ValidateParams(outletSlugOnlyParamSchema)
+  async catalogCategories(req: Request, res: Response) {
+    sendSuccess(res, 200, 'OK', await outletProductsService.catalogCategories(req.outlet!));
+  }
 }
 
 export const outletProductsController = new OutletProductsController();
