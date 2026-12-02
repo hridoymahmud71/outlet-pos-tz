@@ -20,6 +20,11 @@ export const ROUTES = {
     ONE: '/products/:productSlug',
     STATUS: '/products/:productSlug/status',
   },
+  OUTLET_PRODUCTS: {
+    BASE: '/outlets/:outletSlug/products',
+    ONE: '/outlets/:outletSlug/products/:productSlug',
+    CATALOG: '/outlets/:outletSlug/catalog',
+  },
   PERMISSIONS: '/permissions',
   ROLES: {
     HQ: '/hq/roles',

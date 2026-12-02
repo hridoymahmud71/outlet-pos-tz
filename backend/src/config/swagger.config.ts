@@ -55,6 +55,7 @@ const options: swaggerJsdoc.Options = {
       { name: 'Health', description: 'Liveness and database check' },
       { name: 'Auth', description: 'Login, logout and current user' },
       { name: 'Products', description: 'Master product catalog (HQ)' },
+      { name: 'Outlet catalog', description: 'Assign products to outlets and read what an outlet can sell' },
       { name: 'Users', description: 'HQ users and outlet staff' },
       { name: 'Roles', description: 'Permissions and roles (HQ and per outlet)' },
       { name: 'Outlets', description: 'Outlets, their status and managers' },
