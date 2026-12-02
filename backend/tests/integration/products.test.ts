@@ -164,6 +164,34 @@ describe('products', () => {
     });
   });
 
+  describe('GET /products/categories', () => {
+    it('lists each category once, sorted, and is not mistaken for a slug', async () => {
+      const a = `Zeta ${uid()}`;
+      const b = `Alpha ${uid()}`;
+      await create({ category: a }).expect(201);
+      await create({ category: a }).expect(201);
+      await create({ category: b }).expect(201);
+
+      const res = await api()
+        .get('/api/v1/products/categories')
+        .set(bearer(admin.token))
+        .expect(200);
+      const list: string[] = res.body.data;
+      expect(list.filter((name) => name === a)).toHaveLength(1);
+      expect(list).toContain(b);
+      expect(list.indexOf(b)).toBeLessThan(list.indexOf(a));
+      expect([...list].sort()).toEqual(list);
+    });
+
+    it('is closed to outlet staff and anonymous callers', async () => {
+      await api().get('/api/v1/products/categories').expect(401);
+      await api()
+        .get('/api/v1/products/categories')
+        .set(bearer(manager.token))
+        .expect(403);
+    });
+  });
+
   describe('PATCH /products/:productSlug', () => {
     it('edits fields but never the slug or SKU', async () => {
       const product = (await create().expect(201)).body.data;

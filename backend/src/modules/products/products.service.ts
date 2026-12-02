@@ -44,6 +44,11 @@ class ProductsService {
     return toProductView(await this.getBySlugOrFail(slug));
   }
 
+  /** Every category in use, A to Z: the choices for the category filter. */
+  categories() {
+    return productsRepository.distinctCategories();
+  }
+
   async list(query: ListProductsQuery) {
     const page = toPageParams(query);
     // Default: everything except retired products.
