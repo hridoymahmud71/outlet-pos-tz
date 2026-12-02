@@ -1,0 +1,24 @@
+import type { Outlet } from '../models';
+
+export interface AuthContext {
+  user: {
+    id: number;
+    outlet_id: number | null;
+    name: string;
+    username: string;
+    email: string;
+  };
+  /** Permission codes from every role the user holds. */
+  permissions: Set<string>;
+  token_id: string;
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      auth?: AuthContext;
+      /** Set by @OutletScope for routes under /outlets/:outletSlug. */
+      outlet?: Outlet;
+    }
+  }
+}

@@ -27,6 +27,11 @@ Express 4 + TypeScript 5.9 + Sequelize 6 + PostgreSQL. Follows the house convent
 - Mark protected routes with `security: [{ bearerAuth: [] }]` and name the required permission in the description.
 - `npm run build` copies the YAML into `dist/` (`scripts/copy-swagger.js`).
 
+## Tests
+- Runner: built-in `node:test` + `supertest` against the Express app, real Postgres (no mocks for the DB). Files: `tests/integration/*.test.ts`, helpers in `tests/helpers/`.
+- `npm test` drops/recreates a **separate** database (`<DB_NAME>_e2e`, override with `TEST_DB_NAME`), applies all migrations, then runs the suite. `npm run test:run` skips the reset. `tests/setup/env.ts` refuses any DB name that isn't clearly a test DB.
+- **Every module ships with its tests in the same commit** (happy path, permission/scope failures, validation, conflicts). Each test file creates its own data with unique names and closes the pool in `after()`.
+
 ## Database
 - Schema changes are raw-SQL Umzug migrations in `backend/migrations/YYYY-MM/DD/YYYY-MM-DD-NNN-name.sql` + `.down.sql` (outside `src/`), each in a transaction; create with `npm run migrate:create -- name`. Never `sequelize.sync()`. Never edit an applied migration: add a new one.
 - Keep migrations identical in effect to `../schema-design/schema.sql` / `indexing.sql`. Change both together.
