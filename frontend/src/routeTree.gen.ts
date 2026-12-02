@@ -15,6 +15,7 @@ import { Route as ForbiddenRouteImport } from './routes/forbidden'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedHqRouteRouteImport } from './routes/_authed/hq/route'
 import { Route as AuthedOutletOutletSlugRouteRouteImport } from './routes/_authed/outlet.$outletSlug/route'
+import { Route as AuthedHqAuditIndexRouteImport } from './routes/_authed/hq/audit/index'
 import { Route as AuthedHqDashboardIndexRouteImport } from './routes/_authed/hq/dashboard/index'
 import { Route as AuthedHqOutletsIndexRouteImport } from './routes/_authed/hq/outlets/index'
 import { Route as AuthedHqProductsIndexRouteImport } from './routes/_authed/hq/products/index'
@@ -55,6 +56,11 @@ const AuthedOutletOutletSlugRouteRoute =
     path: '/outlet/$outletSlug',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedHqAuditIndexRoute = AuthedHqAuditIndexRouteImport.update({
+  id: '/audit/',
+  path: '/audit/',
+  getParentRoute: () => AuthedHqRouteRoute,
+} as any)
 const AuthedHqDashboardIndexRoute = AuthedHqDashboardIndexRouteImport.update({
   id: '/dashboard/',
   path: '/dashboard/',
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/hq': typeof AuthedHqRouteRouteWithChildren
   '/outlet/$outletSlug': typeof AuthedOutletOutletSlugRouteRouteWithChildren
+  '/hq/audit/': typeof AuthedHqAuditIndexRoute
   '/hq/dashboard/': typeof AuthedHqDashboardIndexRoute
   '/hq/outlets/': typeof AuthedHqOutletsIndexRoute
   '/hq/products/': typeof AuthedHqProductsIndexRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/hq': typeof AuthedHqRouteRouteWithChildren
   '/outlet/$outletSlug': typeof AuthedOutletOutletSlugRouteRouteWithChildren
+  '/hq/audit': typeof AuthedHqAuditIndexRoute
   '/hq/dashboard': typeof AuthedHqDashboardIndexRoute
   '/hq/outlets': typeof AuthedHqOutletsIndexRoute
   '/hq/products': typeof AuthedHqProductsIndexRoute
@@ -145,6 +153,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_authed/hq': typeof AuthedHqRouteRouteWithChildren
   '/_authed/outlet/$outletSlug': typeof AuthedOutletOutletSlugRouteRouteWithChildren
+  '/_authed/hq/audit/': typeof AuthedHqAuditIndexRoute
   '/_authed/hq/dashboard/': typeof AuthedHqDashboardIndexRoute
   '/_authed/hq/outlets/': typeof AuthedHqOutletsIndexRoute
   '/_authed/hq/products/': typeof AuthedHqProductsIndexRoute
@@ -163,6 +172,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/hq'
     | '/outlet/$outletSlug'
+    | '/hq/audit/'
     | '/hq/dashboard/'
     | '/hq/outlets/'
     | '/hq/products/'
@@ -179,6 +189,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/hq'
     | '/outlet/$outletSlug'
+    | '/hq/audit'
     | '/hq/dashboard'
     | '/hq/outlets'
     | '/hq/products'
@@ -196,6 +207,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_authed/hq'
     | '/_authed/outlet/$outletSlug'
+    | '/_authed/hq/audit/'
     | '/_authed/hq/dashboard/'
     | '/_authed/hq/outlets/'
     | '/_authed/hq/products/'
@@ -257,6 +269,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/outlet/$outletSlug'
       preLoaderRoute: typeof AuthedOutletOutletSlugRouteRouteImport
       parentRoute: typeof AuthedRoute
+    }
+    '/_authed/hq/audit/': {
+      id: '/_authed/hq/audit/'
+      path: '/audit'
+      fullPath: '/hq/audit/'
+      preLoaderRoute: typeof AuthedHqAuditIndexRouteImport
+      parentRoute: typeof AuthedHqRouteRoute
     }
     '/_authed/hq/dashboard/': {
       id: '/_authed/hq/dashboard/'
@@ -325,6 +344,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedHqRouteRouteChildren {
+  AuthedHqAuditIndexRoute: typeof AuthedHqAuditIndexRoute
   AuthedHqDashboardIndexRoute: typeof AuthedHqDashboardIndexRoute
   AuthedHqOutletsIndexRoute: typeof AuthedHqOutletsIndexRoute
   AuthedHqProductsIndexRoute: typeof AuthedHqProductsIndexRoute
@@ -336,6 +356,7 @@ interface AuthedHqRouteRouteChildren {
 }
 
 const AuthedHqRouteRouteChildren: AuthedHqRouteRouteChildren = {
+  AuthedHqAuditIndexRoute: AuthedHqAuditIndexRoute,
   AuthedHqDashboardIndexRoute: AuthedHqDashboardIndexRoute,
   AuthedHqOutletsIndexRoute: AuthedHqOutletsIndexRoute,
   AuthedHqProductsIndexRoute: AuthedHqProductsIndexRoute,
