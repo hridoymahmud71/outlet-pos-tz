@@ -17,6 +17,11 @@
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
   --color-ring: var(--primary);
   --spacing-control: var(--control-h);
   --radius-ui: var(--radius);
@@ -39,6 +44,12 @@
   --danger: #c0392b;
   --success: #1e8e5a;
   --warning: #b7791f;
+  /* Chart series: five clearly different hues, readable on the light background. */
+  --chart-1: #4f46e5;
+  --chart-2: #d97706;
+  --chart-3: #059669;
+  --chart-4: #e11d48;
+  --chart-5: #0284c7;
   --control-h: 2.5rem;
   --radius: 0.5rem;
   /* Brand panel on the login page: the same in light and dark mode (HQ scale 900 to 600). */
@@ -60,6 +71,11 @@
   --danger: #ef6a5b;
   --success: #3fbf86;
   --warning: #e0a94a;
+  --chart-1: #818cf8;
+  --chart-2: #fbbf24;
+  --chart-3: #34d399;
+  --chart-4: #fb7185;
+  --chart-5: #38bdf8;
 }
 
 /* Console palettes. Generated with the Sera UI Color Palette tool (https://seraui.com/docs/colorpalette)

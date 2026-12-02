@@ -1,3 +1,9 @@
-/** Series colours: theme tokens only, chosen to look different from each other (primary and accent are two similar slates), cycled when there are more outlets than colours. */
-const SERIES = ['var(--color-primary)', 'var(--color-warning)', 'var(--color-success)', 'var(--color-danger)'] as const;
+/** Series colours: the chart tokens in theme.css, five clearly different hues (light and dark). */
+const SERIES = [
+  'var(--color-chart-1)',
+  'var(--color-chart-2)',
+  'var(--color-chart-3)',
+  'var(--color-chart-4)',
+  'var(--color-chart-5)',
+] as const;
 export const seriesColor = (index: number) => SERIES[index % SERIES.length]!;

@@ -6,6 +6,7 @@ import { toast } from '@/lib/toast';
 import { DashboardToolbar } from '@/features/reports/components/DashboardToolbar';
 import { RevenueTable } from '@/features/reports/components/RevenueTable';
 import { TopProductsPanel } from '@/features/reports/components/TopProductsPanel';
+import { splitTopOutlets, TOP_OUTLETS } from '@/features/reports/topOutlets';
 import { useOutletSummaries, useRefreshReports, useRevenueByOutlet, useTopProducts } from '@/features/reports/hooks';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/PageStates';
@@ -30,9 +31,10 @@ export function DashboardPage() {
   );
 }
 
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+const Section = ({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) => (
   <section className="mt-6">
-    <h3 className="mb-2 text-base font-semibold">{title}</h3>
+    <h3 className="text-base font-semibold">{title}</h3>
+    <p className="mb-2 min-h-4 text-xs text-muted">{hint}</p>
     {children}
   </section>
 );
@@ -42,7 +44,9 @@ function DashboardContent() {
   const { days, setDays, range } = useDashboardPage();
   const revenue = useRevenueByOutlet(range);
   const top = useTopProducts(range);
-  const slugs = revenue.data?.data.outlets.map((outlet) => outlet.outlet_slug) ?? [];
+  // With many outlets only the highest-revenue ones are drawn; the rest are added up in one row.
+  const { top: topOutlets, others } = splitTopOutlets(revenue.data?.data.outlets ?? []);
+  const slugs = topOutlets.map((outlet) => outlet.outlet_slug);
   const summaries = useOutletSummaries(slugs, range);
   const refreshReports = useRefreshReports(range, slugs);
   const [refreshing, setRefreshing] = useState(false);
@@ -69,7 +73,7 @@ function DashboardContent() {
   }
 
   const report = revenue.data.data;
-  const best = [...report.outlets].sort((a, b) => Number(b.revenue) - Number(a.revenue))[0];
+  const best = topOutlets[0];
   const loadedSummaries = summaries.flatMap((query) => (query.data ? [query.data.data] : []));
 
   return (
@@ -90,18 +94,24 @@ function DashboardContent() {
             />
           </div>
 
-          <Section title="Revenue by outlet">
+          <Section
+            title="Revenue by outlet"
+            hint={`Top ${TOP_OUTLETS} outlets by revenue in this period.${others ? ` The other ${others.count} are added up as "Other outlets".` : ''}`}
+          >
             <div className="grid gap-4 lg:grid-cols-2">
               <div className="card p-4">
                 <Suspense fallback={<LoadingState label="Loading chart" />}>
-                  <RevenueByOutletChart report={report} />
+                  <RevenueByOutletChart top={topOutlets} others={others} />
                 </Suspense>
               </div>
-              <RevenueTable report={report} />
+              <RevenueTable top={topOutlets} others={others} />
             </div>
           </Section>
 
-          <Section title="Daily revenue">
+          <Section
+            title="Daily revenue"
+            hint={`Top ${TOP_OUTLETS} outlets by revenue in this period${others ? ` (${others.count} more not drawn)` : ''}.`}
+          >
             <div className="card p-4">
               {loadedSummaries.length === 0 ? (
                 <LoadingState label="Loading daily revenue" />
@@ -113,10 +123,13 @@ function DashboardContent() {
             </div>
           </Section>
 
-          <Section title="Top 5 products by outlet">
+          <Section
+            title="Top 5 products by outlet"
+            hint={`For the top ${TOP_OUTLETS} outlets by revenue in this period.`}
+          >
             {top.isPending && <LoadingState label="Loading best sellers" />}
             {top.isError && <ErrorState error={top.error} onRetry={() => void top.refetch()} />}
-            {top.isSuccess && <TopProductsPanel report={top.data.data} />}
+            {top.isSuccess && <TopProductsPanel report={top.data.data} outletSlugs={slugs} />}
           </Section>
         </>
       )}

@@ -6,6 +6,8 @@ export interface AuditListParams {
   limit?: number;
   event_type?: string;
   outlet?: string;
+  /** yes = only head-office events (no outlet). */
+  hq?: 'yes';
   /** Inclusive days, YYYY-MM-DD. */
   from?: string;
   to?: string;

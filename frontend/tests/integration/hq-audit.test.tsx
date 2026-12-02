@@ -77,6 +77,23 @@ describe('HQ audit log', () => {
     expect(router.state.location.search).toMatchObject({ event_type: 'sale.voided', outlet: 'gulshan' });
   });
 
+  it('can show only head-office events, and never combines that with an outlet', async () => {
+    const calls = replies();
+    const router = await openAudit('/hq/audit?outlet=gulshan');
+    await screen.findByRole('table');
+    expect(calls[0].get('outlet')).toBe('gulshan');
+    await userEvent.selectOptions(screen.getByLabelText('Outlet'), 'Head office (HQ)');
+    await waitFor(() => expect(calls.at(-1)?.get('hq')).toBe('yes'));
+    expect(calls.at(-1)?.get('outlet')).toBeNull();
+    expect(router.state.location.search).toMatchObject({ hq: 'yes' });
+    expect(screen.getByLabelText('Outlet')).toHaveValue('__hq__');
+    await userEvent.selectOptions(screen.getByLabelText('Outlet'), 'Gulshan');
+    // That list is cached already, so check the address bar and the box instead of a new request.
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ outlet: 'gulshan' }));
+    expect(router.state.location.search).not.toHaveProperty('hq');
+    expect(screen.getByLabelText('Outlet')).toHaveValue('gulshan');
+  });
+
   it('reads the date range from the address bar and warns when it runs backwards', async () => {
     const calls = replies();
     await openAudit('/hq/audit?from=2026-03-10&to=2026-03-01');
