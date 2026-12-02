@@ -25,6 +25,7 @@
 
 /* Neutral theme: login page and anything outside a console. */
 :root {
+  color-scheme: light;
   --bg: #f6f7f9;
   --surface: #ffffff;
   --surface-2: #eef0f4;
@@ -45,6 +46,7 @@
   --brand-to: #4d4ab2;
 }
 :root.dark {
+  color-scheme: dark;
   --bg: #0f1115;
   --surface: #171a21;
   --surface-2: #1f232c;

@@ -6,6 +6,10 @@
     @apply placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ring;
     @apply disabled:opacity-60;
   }
+  /* The native calendar icon follows color-scheme; make it obviously clickable. */
+  .input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
   .input-invalid {
     @apply border-danger;
   }
