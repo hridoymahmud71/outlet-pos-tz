@@ -4,9 +4,12 @@ import express, { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { corsOptions } from './config/cors.config';
 import { specs, swaggerUi } from './config/swagger.config';
+import { registerListeners } from './events/registerListeners';
 import { errorHandler } from './middlewares/errorHandler.middleware';
 import { notFoundHandler } from './middlewares/notFound.middleware';
 import routes from './routes';
+
+registerListeners();
 
 const app = express();
 

@@ -17,6 +17,8 @@ import {
   listCatalogQuerySchema,
   outletSlugOnlyParamSchema,
 } from './outletProducts.validation';
+import { PublishEvent } from '../../decorators/events/publishEvent.decorator';
+import { productAssigned } from './outletProducts.events';
 
 class OutletProductsController {
   @Authenticated()
@@ -24,6 +26,7 @@ class OutletProductsController {
   @OutletScope()
   @ValidateParams(assignmentParamsSchema)
   @ValidateRequest(assignProductSchema)
+  @PublishEvent(productAssigned)
   async assign(req: Request, res: Response) {
     const { created, view } = await outletProductsService.assign(
       req.outlet!,

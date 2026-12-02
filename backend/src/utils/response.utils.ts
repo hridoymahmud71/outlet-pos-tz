@@ -8,6 +8,8 @@ export const sendSuccess = <T>(
   data?: T,
   meta?: ApiResponse<T>['meta']
 ) => {
+  // Kept for @PublishEvent, which builds events from what the endpoint returned.
+  res.locals.data = data;
   const body: ApiResponse<T> = { status, message };
   if (data !== undefined) body.data = data;
   if (meta) body.meta = meta;

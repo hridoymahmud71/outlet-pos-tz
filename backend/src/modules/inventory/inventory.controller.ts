@@ -16,6 +16,8 @@ import {
   outletSlugParamSchema,
   stockParamsSchema,
 } from './inventory.validation';
+import { PublishEvent } from '../../decorators/events/publishEvent.decorator';
+import { stockAdjusted } from './inventory.events';
 
 class InventoryController {
   @Authenticated()
@@ -33,6 +35,7 @@ class InventoryController {
   @OutletScope()
   @ValidateParams(stockParamsSchema)
   @ValidateRequest(adjustStockSchema)
+  @PublishEvent(stockAdjusted)
   async adjust(req: Request, res: Response) {
     const stock = await inventoryService.adjust(
       req.outlet!,

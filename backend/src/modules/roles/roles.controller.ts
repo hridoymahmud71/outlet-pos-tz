@@ -18,6 +18,8 @@ import {
   roleSlugParamSchema,
   updateRoleSchema,
 } from './roles.validation';
+import { PublishEvent } from '../../decorators/events/publishEvent.decorator';
+import { roleCreated, roleDeleted, roleUpdated } from './roles.events';
 
 const hqContext = (): RoleContext => ({ scope: SCOPE.HQ, outletId: null });
 const outletContext = (req: Request): RoleContext => ({
@@ -45,6 +47,7 @@ class RolesController {
   @Authenticated()
   @RequirePermission(PERMISSION.HQ_ROLES_MANAGE)
   @ValidateRequest(createRoleSchema)
+  @PublishEvent(roleCreated)
   async createHq(req: Request, res: Response) {
     const role = await rolesService.create(
       hqContext(),
@@ -58,6 +61,7 @@ class RolesController {
   @RequirePermission(PERMISSION.HQ_ROLES_MANAGE)
   @ValidateParams(roleSlugParamSchema)
   @ValidateRequest(updateRoleSchema)
+  @PublishEvent(roleUpdated)
   async updateHq(req: Request, res: Response) {
     const role = await rolesService.update(
       hqContext(),
@@ -71,6 +75,7 @@ class RolesController {
   @Authenticated()
   @RequirePermission(PERMISSION.HQ_ROLES_MANAGE)
   @ValidateParams(roleSlugParamSchema)
+  @PublishEvent(roleDeleted)
   async removeHq(req: Request, res: Response) {
     await rolesService.remove(
       hqContext(),
@@ -93,6 +98,7 @@ class RolesController {
   @RequirePermission(PERMISSION.OUTLET_ROLES_MANAGE)
   @OutletScope()
   @ValidateRequest(createRoleSchema)
+  @PublishEvent(roleCreated)
   async createOutlet(req: Request, res: Response) {
     const role = await rolesService.create(
       outletContext(req),
@@ -107,6 +113,7 @@ class RolesController {
   @OutletScope()
   @ValidateParams(roleSlugParamSchema)
   @ValidateRequest(updateRoleSchema)
+  @PublishEvent(roleUpdated)
   async updateOutlet(req: Request, res: Response) {
     const role = await rolesService.update(
       outletContext(req),
@@ -121,6 +128,7 @@ class RolesController {
   @RequirePermission(PERMISSION.OUTLET_ROLES_MANAGE)
   @OutletScope()
   @ValidateParams(roleSlugParamSchema)
+  @PublishEvent(roleDeleted)
   async removeOutlet(req: Request, res: Response) {
     await rolesService.remove(
       outletContext(req),

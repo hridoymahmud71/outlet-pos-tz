@@ -34,6 +34,15 @@ export const ROUTES = {
     ONE: '/outlets/:outletSlug/sales/:receiptNo',
     VOID: '/outlets/:outletSlug/sales/:receiptNo/void',
   },
+  AUDIT: {
+    BASE: '/audit-logs',
+    OUTLET: '/outlets/:outletSlug/audit-logs',
+  },
+  REPORTS: {
+    REVENUE_BY_OUTLET: '/reports/revenue-by-outlet',
+    TOP_PRODUCTS: '/reports/top-products',
+    OUTLET_SUMMARY: '/outlets/:outletSlug/reports/summary',
+  },
   PERMISSIONS: '/permissions',
   ROLES: {
     HQ: '/hq/roles',

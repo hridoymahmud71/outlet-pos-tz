@@ -3,6 +3,8 @@ import createError from 'http-errors';
 import { UniqueConstraintError } from 'sequelize';
 import { OUTLET_STATUS, PRODUCT_STATUS } from '../../constants/status.constant';
 import { withTransaction } from '../../db/transaction';
+import { eventBus } from '../../events/eventBus';
+import { EVENT } from '../../events/eventTypes';
 import { Outlet, Sale } from '../../models';
 import { fromCents, toCents } from '../../utils/money.utils';
 import { buildPaginationMeta, toPageParams } from '../../utils/pagination.utils';
@@ -135,6 +137,7 @@ class SalesService {
         });
 
         // found is ordered by product id: the same lock order for every sale.
+        const stockAfter = new Map<string, { quantity: number; threshold: number }>();
         for (const item of items) {
           const taken = await salesRepository.takeStock(
             outlet.id,
@@ -154,10 +157,14 @@ class SalesService {
               ],
             });
           }
+          stockAfter.set(item.slug, {
+            quantity: taken.quantity,
+            threshold: taken.low_stock_threshold,
+          });
         }
 
         const number = await salesRepository.nextReceiptNumber(outlet.id, transaction);
-        await salesRepository.createSale(
+        const sale = await salesRepository.createSale(
           {
             outlet_id: outlet.id,
             receipt_no: number,
@@ -171,6 +178,27 @@ class SalesService {
           items.map(({ slug: _slug, ...item }) => item),
           transaction
         );
+        // Announced only if the whole transaction commits.
+        eventBus.publishAfterCommit(transaction, {
+          type: EVENT.SALE_COMPLETED,
+          actorUserId: cashier.id,
+          outletId: outlet.id,
+          entityType: 'sale',
+          entityId: `${outlet.code}-${String(number).padStart(6, '0')}`,
+          payload: {
+            receipt_no: number,
+            total_amount: fromCents(totalCents),
+            payment_method: input.payment_method,
+            sold_at: sale.created_at.toISOString(),
+            items: items.map((item) => ({
+              product_slug: item.slug,
+              quantity: item.quantity,
+              unit_price: item.unit_price,
+              stock_after: stockAfter.get(item.slug)!.quantity,
+              low_stock_threshold: stockAfter.get(item.slug)!.threshold,
+            })),
+          },
+        });
         return number;
       });
       return { sale: await this.getByReceiptNo(outlet, receiptNo), replayed: false };
@@ -227,16 +255,17 @@ class SalesService {
       throw createError(409, 'This outlet is not open for sales');
     }
     const voided = await withTransaction(async (transaction) => {
-      const saleId = await salesRepository.markVoided(
+      const sale = await salesRepository.markVoided(
         outlet.id,
         receiptNo,
         voider.id,
         input.reason,
         transaction
       );
-      if (saleId === null) return false;
+      if (sale === null) return false;
       // Sorted by product id, the same lock order as a sale.
-      for (const item of await salesRepository.itemsOf(saleId, transaction)) {
+      const items = await salesRepository.itemsOf(sale.id, transaction);
+      for (const item of items) {
         await salesRepository.returnStock(
           outlet.id,
           item.product_id,
@@ -244,6 +273,23 @@ class SalesService {
           transaction
         );
       }
+      eventBus.publishAfterCommit(transaction, {
+        type: EVENT.SALE_VOIDED,
+        actorUserId: voider.id,
+        outletId: outlet.id,
+        entityType: 'sale',
+        entityId: sale.receipt_code,
+        payload: {
+          receipt_no: receiptNo,
+          total_amount: fromCents(toCents(sale.total_amount)),
+          reason: input.reason,
+          sold_at: new Date(sale.created_at).toISOString(),
+          items: items.map((item) => ({
+            product_slug: item.slug,
+            quantity: item.quantity,
+          })),
+        },
+      });
       return true;
     });
     if (!voided) {

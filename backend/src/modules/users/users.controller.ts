@@ -18,6 +18,8 @@ import {
   updateUserSchema,
   usernameParamSchema,
 } from './users.validation';
+import { PublishEvent } from '../../decorators/events/publishEvent.decorator';
+import { userCreated, userRolesChanged, userUpdated } from './users.events';
 
 const hqContext = (): UserContext => ({ outletId: null, outletSlug: null });
 const outletContext = (req: Request): UserContext => ({
@@ -58,6 +60,7 @@ class UsersController {
   @Authenticated()
   @RequirePermission(PERMISSION.HQ_USERS_MANAGE)
   @ValidateRequest(createUserSchema)
+  @PublishEvent(userCreated)
   async createHq(req: Request, res: Response) {
     const user = await usersService.create(hqContext(), actorOf(req), req.body);
     sendSuccess(res, 201, 'User created', user);
@@ -67,6 +70,7 @@ class UsersController {
   @RequirePermission(PERMISSION.HQ_USERS_MANAGE)
   @ValidateParams(usernameParamSchema)
   @ValidateRequest(updateUserSchema)
+  @PublishEvent(userUpdated)
   async updateHq(req: Request, res: Response) {
     const user = await usersService.update(
       hqContext(),
@@ -81,6 +85,7 @@ class UsersController {
   @RequirePermission(PERMISSION.HQ_USERS_MANAGE)
   @ValidateParams(usernameParamSchema)
   @ValidateRequest(setUserRolesSchema)
+  @PublishEvent(userRolesChanged)
   async setRolesHq(req: Request, res: Response) {
     const user = await usersService.setRoles(
       hqContext(),
@@ -122,6 +127,7 @@ class UsersController {
   @RequirePermission(PERMISSION.OUTLET_USERS_MANAGE)
   @OutletScope()
   @ValidateRequest(createUserSchema)
+  @PublishEvent(userCreated)
   async createOutlet(req: Request, res: Response) {
     const user = await usersService.create(
       outletContext(req),
@@ -136,6 +142,7 @@ class UsersController {
   @OutletScope()
   @ValidateParams(usernameParamSchema)
   @ValidateRequest(updateUserSchema)
+  @PublishEvent(userUpdated)
   async updateOutlet(req: Request, res: Response) {
     const user = await usersService.update(
       outletContext(req),
@@ -151,6 +158,7 @@ class UsersController {
   @OutletScope()
   @ValidateParams(usernameParamSchema)
   @ValidateRequest(setUserRolesSchema)
+  @PublishEvent(userRolesChanged)
   async setRolesOutlet(req: Request, res: Response) {
     const user = await usersService.setRoles(
       outletContext(req),
