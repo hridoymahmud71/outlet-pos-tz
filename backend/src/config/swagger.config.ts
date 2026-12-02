@@ -56,6 +56,7 @@ const options: swaggerJsdoc.Options = {
       { name: 'Auth', description: 'Login, logout and current user' },
       { name: 'Products', description: 'Master product catalog (HQ)' },
       { name: 'Outlet catalog', description: 'Assign products to outlets and read what an outlet can sell' },
+      { name: 'Inventory', description: 'Outlet stock levels and adjustments' },
       { name: 'Users', description: 'HQ users and outlet staff' },
       { name: 'Roles', description: 'Permissions and roles (HQ and per outlet)' },
       { name: 'Outlets', description: 'Outlets, their status and managers' },

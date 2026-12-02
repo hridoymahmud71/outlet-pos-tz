@@ -4,6 +4,7 @@ import authRoutes from './modules/auth/auth.route';
 import healthRoutes from './modules/health/health.route';
 import productsRoutes from './modules/products/products.route';
 import outletProductsRoutes from './modules/outletProducts/outletProducts.route';
+import inventoryRoutes from './modules/inventory/inventory.route';
 import usersRoutes from './modules/users/users.route';
 import rolesRoutes from './modules/roles/roles.route';
 import outletsRoutes from './modules/outlets/outlets.route';
@@ -16,6 +17,7 @@ v1.use(rolesRoutes);
 v1.use(usersRoutes);
 v1.use(productsRoutes);
 v1.use(outletProductsRoutes);
+v1.use(inventoryRoutes);
 
 const router = Router();
 router.use(API_V1_BASE, v1);

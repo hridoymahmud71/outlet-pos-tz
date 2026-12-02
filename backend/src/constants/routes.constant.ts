@@ -25,6 +25,10 @@ export const ROUTES = {
     ONE: '/outlets/:outletSlug/products/:productSlug',
     CATALOG: '/outlets/:outletSlug/catalog',
   },
+  INVENTORY: {
+    BASE: '/outlets/:outletSlug/inventory',
+    ONE: '/outlets/:outletSlug/inventory/:productSlug',
+  },
   PERMISSIONS: '/permissions',
   ROLES: {
     HQ: '/hq/roles',
