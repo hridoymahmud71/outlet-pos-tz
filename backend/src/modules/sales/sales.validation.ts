@@ -2,7 +2,7 @@ import * as yup from 'yup';
 import { PAYMENT_METHOD, SALE_STATUS } from '../../constants/status.constant';
 import { paginationQuerySchema } from '../../utils/pagination.utils';
 import { SLUG_PATTERN } from '../../utils/slug.utils';
-import { daySchema } from '../../utils/validation.utils';
+import { daySchema, timeZoneSchema } from '../../utils/validation.utils';
 
 export const outletSlugParamSchema = yup.object({
   outletSlug: yup.string().matches(SLUG_PATTERN).max(80).required(),
@@ -40,9 +40,10 @@ const day = daySchema();
 export const listSalesQuerySchema = paginationQuerySchema.shape({
   status: yup.string().oneOf(Object.values(SALE_STATUS)).optional(),
   payment_method: yup.string().oneOf(Object.values(PAYMENT_METHOD)).optional(),
-  /** Inclusive business days (BUSINESS_TZ). */
+  /** Inclusive days, counted in `tz` (the viewer's time zone), else in BUSINESS_TZ. */
   from: day.optional(),
   to: day.optional(),
+  tz: timeZoneSchema().optional(),
 });
 
 export type CreateSaleInput = yup.InferType<typeof createSaleSchema>;

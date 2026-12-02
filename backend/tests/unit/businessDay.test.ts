@@ -1,4 +1,4 @@
-import { endOfBusinessDay, startOfBusinessDay } from '../../src/utils/date.utils';
+import { endOfBusinessDay, isTimeZone, startOfBusinessDay } from '../../src/utils/date.utils';
 
 describe('business day boundaries', () => {
   it('starts a Dhaka day at 18:00 UTC the evening before', () => {
@@ -38,5 +38,15 @@ describe('business day boundaries', () => {
   it('ends a month and a year correctly', () => {
     expect(endOfBusinessDay('2026-02-28', 'UTC').toISOString()).toBe('2026-03-01T00:00:00.000Z');
     expect(endOfBusinessDay('2026-12-31', 'UTC').toISOString()).toBe('2027-01-01T00:00:00.000Z');
+  });
+});
+
+describe('isTimeZone', () => {
+  it('accepts real zones, such as the one a browser reports', () => {
+    for (const zone of ['Asia/Dhaka', 'UTC', 'America/New_York', 'Europe/London']) expect(isTimeZone(zone)).toBe(true);
+  });
+
+  it('rejects anything else', () => {
+    for (const zone of ['Mars/Olympus', 'dhaka time', '', '../etc']) expect(isTimeZone(zone)).toBe(false);
   });
 });

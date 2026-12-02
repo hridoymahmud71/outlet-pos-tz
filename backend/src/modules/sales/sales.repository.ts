@@ -130,7 +130,7 @@ class SalesRepository {
 
   list(
     outletId: number,
-    filter: { status?: string; paymentMethod?: string; from?: string; to?: string; search?: string },
+    filter: { status?: string; paymentMethod?: string; from?: string; to?: string; search?: string; timeZone?: string },
     { limit, offset }: PageParams
   ) {
     const where: WhereOptions = { outlet_id: outletId };
@@ -144,9 +144,10 @@ class SalesRepository {
       Object.assign(where, { [Op.or]: matches });
     }
     const range: Record<symbol, Date> = {};
-    // Days are business days (BUSINESS_TZ), the same as the table shows and the reports use.
-    if (filter.from) range[Op.gte] = startOfBusinessDay(filter.from);
-    if (filter.to) range[Op.lt] = endOfBusinessDay(filter.to);
+    // Days are counted in the viewer's time zone when given, else in the business zone (BUSINESS_TZ),
+    // so the day picked is the day the table shows.
+    if (filter.from) range[Op.gte] = startOfBusinessDay(filter.from, filter.timeZone);
+    if (filter.to) range[Op.lt] = endOfBusinessDay(filter.to, filter.timeZone);
     if (filter.from || filter.to) Object.assign(where, { created_at: range });
     return Sale.findAndCountAll({
       where,

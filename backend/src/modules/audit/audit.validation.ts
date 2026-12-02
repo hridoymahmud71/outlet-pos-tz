@@ -1,7 +1,7 @@
 import * as yup from 'yup';
 import { paginationQuerySchema } from '../../utils/pagination.utils';
 import { SLUG_PATTERN } from '../../utils/slug.utils';
-import { daySchema } from '../../utils/validation.utils';
+import { daySchema, timeZoneSchema } from '../../utils/validation.utils';
 
 const day = daySchema();
 
@@ -18,9 +18,10 @@ export const listAuditQuerySchema = paginationQuerySchema
   outlet: yup.string().matches(SLUG_PATTERN).max(80).optional(),
   /** HQ list only: yes = only head-office events (no outlet). Not together with `outlet`. */
   hq: yup.string().oneOf(['yes']).optional(),
-  /** Inclusive business days (BUSINESS_TZ). */
+  /** Inclusive days, counted in `tz` (the viewer's time zone), else in BUSINESS_TZ. */
   from: day.optional(),
   to: day.optional(),
+  tz: timeZoneSchema().optional(),
   })
   .test('outlet-or-hq', 'Use either outlet or hq, not both', (value) => !(value.outlet && value.hq));
 

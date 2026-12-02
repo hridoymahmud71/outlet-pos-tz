@@ -1,5 +1,5 @@
 import * as yup from 'yup';
-import { isDay } from './date.utils';
+import { isDay, isTimeZone } from './date.utils';
 import { fromCents, toCents } from './money.utils';
 
 const MONEY_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
@@ -27,4 +27,17 @@ export const daySchema = () =>
     .string()
     .test('is-day', 'must be a real date like 2026-03-31', (value) =>
       value === undefined || value === null ? true : isDay(value)
+    );
+
+/**
+ * The time zone in which a viewer counts days, as the browser reports it (Asia/Dhaka). Optional:
+ * without it the filters use the business time zone (BUSINESS_TZ).
+ */
+export const timeZoneSchema = () =>
+  yup
+    .string()
+    .trim()
+    .max(64)
+    .test('is-time-zone', 'must be a valid IANA time zone such as Asia/Dhaka', (value) =>
+      value === undefined || value === null || value === '' ? true : isTimeZone(value)
     );

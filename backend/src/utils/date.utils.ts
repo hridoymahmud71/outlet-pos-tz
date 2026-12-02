@@ -60,3 +60,13 @@ export const endOfBusinessDay = (day: string, timeZone: string = ENV_CONFIG.BUSI
   const next = new Date(Date.parse(`${day}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
   return startOfBusinessDay(next, timeZone);
 };
+
+/** True for a real IANA time zone name such as Asia/Dhaka or UTC (the browser reports its own like this). */
+export const isTimeZone = (value: string): boolean => {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+};
