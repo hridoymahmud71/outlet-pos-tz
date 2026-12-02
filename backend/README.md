@@ -1,11 +1,19 @@
 # OutletPOS — Backend
 
-Express + TypeScript + Sequelize API on PostgreSQL. Currently boilerplate: configuration, error handling and a health endpoint.
+Express + TypeScript + Sequelize API on PostgreSQL.
+**Done so far:**
+- configuration and error handling, plus a health endpoint
+- the full database: migrations, models, seed data
+- an admin CLI and demo data.
+
+The API modules (auth, catalog, sales…) come next.
 
 ## Setup
 ```powershell
-copy .env.example .env    # then fill DB_PASSWORD and JWT_SECRET
+copy .env.example .env    # fill DB_PASSWORD, JWT_SECRET and DEMO_USER_PASSWORD
 npm install
+npm run migrate:up        # creates all tables, indexes, permissions and the Super Admin role
+npm run seed:demo         # optional: demo outlets, products, stock and users
 npm run dev               # http://localhost:4000
 ```
 Check http://localhost:4000/api/v1/health:
@@ -22,7 +30,7 @@ The app checks them at startup and refuses to start if one is missing or invalid
 | `NODE_ENV` | `development` | `development` · `test` · `production` |
 | `PORT` | `4000` | API port |
 | `DB_HOST` | — required | e.g. `localhost` |
-| `DB_PORT` | `5432` | |
+| `DB_PORT` | `5432` | some local installs use `5433` |
 | `DB_NAME` | — required | `db_techzu_test` |
 | `DB_USER` | — required | e.g. `postgres` |
 | `DB_PASSWORD` | empty | your Postgres password |
@@ -30,6 +38,70 @@ The app checks them at startup and refuses to start if one is missing or invalid
 | `DB_POOL_MAX` | `20` | max DB connections per process |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | comma-separated frontend origins (CORS) |
 | `JWT_SECRET` | — required | at least 32 characters |
+| `DEMO_USER_PASSWORD` | — | shared password for demo users; only used by `seed:demo` |
+| `ADMIN_PASSWORD` | — | optional, only for `admin:create`; if unset you're prompted (input hidden) |
+
+## Database
+
+### Migrations
+- Raw-SQL migrations live in [`migrations/`](./migrations) as `YYYY-MM/DD/YYYY-MM-DD-NNN-name.sql`, each with a `.down.sql` to undo it.
+- They run in order through Umzug. Every migration runs in its own **transaction**, so a failure leaves nothing half-applied.
+- Applied migrations are recorded in the `schema_migrations` table.
+
+| Command | Does |
+|---|---|
+| `npm run migrate:up` | apply all pending migrations |
+| `npm run migrate:down` | undo the last migration |
+| `npm run migrate:down -- --all` | undo every migration |
+| `npm run migrate:pending` / `migrate:executed` | list pending / applied migrations |
+| `npm run migrate:create -- add-something` | create an empty up/down pair for today |
+
+| Migration | Creates |
+|---|---|
+| `001-create-outlets-and-identity` | outlets, users, user_tokens, permissions, roles, role_permissions, user_roles |
+| `002-create-catalog` | products, outlet_products |
+| `003-create-store-operations` | outlet_inventory, outlet_receipt_counters, sales, sale_items |
+| `004-create-audit-and-reporting` | audit_logs, outlet_daily_product_sales |
+| `005-create-indexes` | pg_trgm extension and 15 performance indexes |
+| `006-seed-permissions-and-super-admin` | the 17 permissions, and the system **Super Admin** role with all of them |
+
+Migrations 001–005 are generated from [`../schema-design/schema.sql`](../schema-design/schema.sql) and [`indexing.sql`](../schema-design/indexing.sql), and were checked to produce an **identical** schema (316 columns, constraints and indexes compared).
+
+### First admin
+```powershell
+npm run admin:create -- --name "Jane Doe" --email jane@example.com --username jane
+```
+- Creates an HQ user with the **Super Admin** role.
+- The password is prompted (hidden) or read from `ADMIN_PASSWORD`. It's never accepted as an argument, so it can't end up in shell history.
+- Duplicate emails or usernames and invalid input are rejected.
+
+### Demo data
+```powershell
+npm run seed:demo              # refuses if outlets already exist
+npm run seed:demo -- --reset   # wipes business data first (keeps permissions + Super Admin role)
+```
+`--reset` is blocked when `NODE_ENV=production`.
+
+| Outlet | Status | Staff | Catalog & stock |
+|---|---|---|---|
+| **Gulshan** `GUL` | ACTIVE | manager, cashier (role "Cashier") | all 12 products. Linen Shirt at the low-stock threshold (5), Canvas Cap at 0, Wool Scarf in clearance (3 left), Puffer Jacket pre-loaded but not launched |
+| **Dhanmondi** `DHN` | ACTIVE | manager, salesman (role "Salesman") | 8 products; price overrides on Oxford Shirt (1750 vs 1650) and Slim Jeans (2550 vs 2450) |
+| **Uttara** `UTR` | UPCOMING | none yet | 4 products with stock pre-loaded, waiting for opening |
+
+**Demo users.** They all share the password set in `DEMO_USER_PASSWORD`.
+
+| Username | Email | Scope | Role |
+|---|---|---|---|
+| `admin` | admin@outletpos.test | HQ | Super Admin (all permissions) |
+| `merchandiser` | merchandiser@outletpos.test | HQ | Merchandiser (catalog + reports) |
+| `gulshan-manager` | gulshan-manager@outletpos.test | Gulshan | Outlet Manager |
+| `gulshan-cashier` | gulshan-cashier@outletpos.test | Gulshan | Cashier |
+| `dhanmondi-manager` | dhanmondi-manager@outletpos.test | Dhanmondi | Outlet Manager |
+| `dhanmondi-salesman` | dhanmondi-salesman@outletpos.test | Dhanmondi | Salesman |
+
+- **Cashier and Salesman** are differently named roles with the **same** permissions (POS, sales list, catalog, stock view). That shows outlet-specific custom roles.
+- **12 products** across T-Shirts, Shirts, Jeans, Jackets and Accessories: 10 ACTIVE, 1 UPCOMING, 1 DISCONTINUED.
+- **No sales are seeded.** Receipts start at `GUL-000001` through the real sale API.
 
 ## CORS
 - **Local dev:** the frontend dev server forwards `/api` to the API, so the browser only talks to one origin and there's nothing to configure.
@@ -45,18 +117,27 @@ The app checks them at startup and refuses to start if one is missing or invalid
 | `npm start` | run the compiled API |
 | `npm run typecheck` | TypeScript check only |
 | `npm run format` | Prettier |
+| `npm run migrate:*` | see [Migrations](#migrations) |
+| `npm run admin:create` | create a Super Admin HQ user |
+| `npm run seed:demo` | load demo data |
 
 ## Structure
 ```
+migrations/            YYYY-MM/DD/*.sql + *.down.sql (outside src/: not compiled, same path in dev and dist)
 src/
   app.ts               Express app: security headers, CORS, JSON, routes, 404, error handler
   server.ts            starts HTTP server, connects DB, graceful shutdown
   routes.ts            mounts module routers
   config/              env (validated), database (Sequelize), cors
-  constants/           route paths (/api/v1/...)
+  constants/           routes, permissions + system roles, status values
+  db/                  migrator (Umzug, one transaction per migration)
+  models/              one Sequelize model per table + index.ts wiring associations
   middlewares/         asyncHandler, notFound, errorHandler
   modules/<name>/      <name>.route.ts · .controller.ts · .service.ts · .repository.ts · .validation.ts
+  scripts/             runMigrations, createAdmin, seedDemo
   types/               response envelope types
+  utils/               password (bcrypt), slug, money (integer cents)
 ```
-Responses use one envelope: `{ status, message, data?, meta? }`, and errors are `{ status, message, errors? }`.
-Planned modules: auth, users, roles, outlets, products, outlet products, inventory, sales, reports, audit. The API reference will be in the root README.
+- Responses use one envelope: `{ status, message, data?, meta? }`, and errors are `{ status, message, errors? }`.
+- Model attributes are **snake_case**, so JSON matches the database columns with no mapping layer.
+- BIGINT ids come back as JS numbers. Money columns come back as strings and are converted to integer cents (`utils/money.utils.ts`) for any arithmetic.

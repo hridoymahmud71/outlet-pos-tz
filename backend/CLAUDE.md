@@ -8,7 +8,7 @@ Express 4 + TypeScript 5.9 + Sequelize 6 + PostgreSQL. Follows the house convent
 ## Structure (modular)
 - `src/modules/<name>/`: `<name>.route.ts`, `.controller.ts`, `.service.ts`, `.repository.ts`, `.validation.ts`, `.types.ts`, plus `.events.ts` (publishers) and `.listeners.ts` (subscribers) when needed.
 - `src/models/`: all Sequelize models, kept central because associations cross modules.
-- `src/config/`, `src/constants/`, `src/middlewares/`, `src/decorators/`, `src/events/`, `src/utils/`, `src/scripts/`, `src/migrations/`.
+- `src/config/`, `src/constants/`, `src/middlewares/`, `src/decorators/`, `src/events/`, `src/utils/`, `src/scripts/`, `src/db/` (migrator). SQL migrations: `migrations/` (outside `src/`).
 - File names: camelCase + layer suffix (`outletInventory.repository.ts`). Classes PascalCase; constants `UPPER_SNAKE` objects `as const`.
 
 ## Layer rules
@@ -20,9 +20,10 @@ Express 4 + TypeScript 5.9 + Sequelize 6 + PostgreSQL. Follows the house convent
 - **Repositories:** the only layer that touches Sequelize/SQL. A module never queries another module's tables; it calls that module's service or reacts to its events.
 
 ## Database
-- Schema changes are raw-SQL Umzug migrations (`src/migrations/YYYY-MM/DD/YYYY-MM-DD-NNN-name.sql` + `.down.sql`), each in a transaction. Never `sequelize.sync()`.
+- Schema changes are raw-SQL Umzug migrations in `backend/migrations/YYYY-MM/DD/YYYY-MM-DD-NNN-name.sql` + `.down.sql` (outside `src/`), each in a transaction; create with `npm run migrate:create -- name`. Never `sequelize.sync()`. Never edit an applied migration: add a new one.
 - Keep migrations identical in effect to `../schema-design/schema.sql` / `indexing.sql`. Change both together.
-- Models: `class X extends Model` + `X.init({...}, { tableName, underscored: true })`, `static associate(models)`.
+- Models: `class X extends Model<InferAttributes, InferCreationAttributes>` with **`declare`** fields (never class fields: they shadow Sequelize getters), snake_case attribute names, `X.init({...}, { tableName, underscored: true })`, `static associate(models)`; register in `src/models/index.ts`.
+- BIGINT → JS number (pg type parser in `database.config.ts`); NUMERIC money stays a string → `toCents`/`fromCents` (`utils/money.utils.ts`).
 - Use named scopes for "current" rows (`Product.scope('current')`). No `defaultScope`.
 
 ## Sales & stock (correctness-critical)

@@ -153,8 +153,8 @@ Every event uses the envelope `{ event_id, type, version, occurred_at, actor_use
 | # | Milestone | Status |
 |---|---|---|
 | M0 | Monorepo, backend + frontend boilerplate, health check, env validation, CORS | ✅ done |
-| M1 | Migrations (15 tables), seeds (permissions, Super Admin), models, admin CLI, demo data | next |
-| M2 | Auth, decorators, roles, users, outlets + managers | |
+| M1 | Migrations (15 tables), seeds (permissions, Super Admin), models, admin CLI, demo data | ✅ done |
+| M2 | Auth, decorators, roles, users, outlets + managers | next |
 | M3 | Products, assignment + price override, POS catalog, stock | |
 | M4 | Sales transaction, idempotency, void, sales lists, functional + concurrency tests | |
 | M5 | Event bus, audit, low-stock, daily summary, reports, permission cache | |
@@ -163,4 +163,4 @@ Every event uses the envelope `{ event_id, type, version, occurred_at, actor_use
 | M7 | Dockerfiles, docker-compose, deployment | |
 | M8 | README + architecture document | |
 
-**Git flow:** `main` ← `dev` ← `feature/<name>` · `bugfix/<name>` · `quickfix/<name>`. Work branches merge into `dev`, and `dev` is tested before merging into `main`. Commits follow the Conventional Commits format.
+**Git flow:** `main` ← `dev` ← `<project>-<type>/<name>`, e.g. `backend-feature/m1-database`, `frontend-bugfix/cart-total` (project: backend · frontend · repo; type: feature · bugfix · quickfix). Work branches merge into `dev`, and `dev` is tested before merging into `main`. Commits follow the Conventional Commits format.
