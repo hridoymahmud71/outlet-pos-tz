@@ -12,7 +12,7 @@ Brief: `../assignment/Senior Technical Assessment_ POS 2026.pdf` (written for F&
 ## Workflow
 - Work milestone by milestone and check with the user before moving on. The user plans in small steps.
 - Decision changed? Update `plan/current-plan.md` and, if it's shareable, `business-logic/` in the same step. Schema changed? Update all four `schema-design/` files and remind the user to re-paste `dbdiagram.dbml` into dbdiagram.io.
-- Commit, branch, merge or push only when asked. Conventional commits (`feat(sales): …`).
+- Commit, branch or merge only when asked; **after committing, always push the branch to `origin`** (no local-only work). Conventional commits (`feat(sales): …`).
 - Git flow: init commit on `main` → `dev` from `main` → work on `<project>-<type>/<name>` branched from `dev`: project = `backend` | `frontend` (`repo` for root/docs-only work), type = `feature` | `bugfix` | `quickfix`, name kebab-case (e.g. `backend-feature/m1-database`, `frontend-bugfix/cart-total`) → merge into `dev` with `--no-ff` → user tests `dev` locally → user merges `dev` into `main`. Never commit work directly on `main` or `dev`.
 - **No AI attribution, ever:** no `Co-Authored-By` trailer, no Claude author/committer, no "Generated with" lines in commits, merges, tags or PRs. Commits use the user's own git identity.
 - Never commit `.env`. Only `.env.example` is tracked. Never print secrets.
