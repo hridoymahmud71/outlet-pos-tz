@@ -53,7 +53,7 @@ const open = async (path: string) => {
 describe('route guards', () => {
   it('sends a signed-out visitor to the login page and remembers where they were going', async () => {
     const router = await open('/hq/dashboard');
-    expect(await screen.findByRole('heading', { name: 'OutletPOS' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
     expect(router.state.location.search).toMatchObject({ redirect: '/hq/dashboard' });
   });
