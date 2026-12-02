@@ -94,6 +94,13 @@ describe('HQ audit log', () => {
     expect(screen.getByLabelText('Outlet')).toHaveValue('gulshan');
   });
 
+  it('sends the browser time zone, so the day picked is the day the page shows', async () => {
+    const calls = replies();
+    await openAudit('/hq/audit?from=2026-03-10&to=2026-03-10');
+    await screen.findByRole('table');
+    expect(calls[0].get('tz')).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+
   it('reads the date range from the address bar and warns when it runs backwards', async () => {
     const calls = replies();
     await openAudit('/hq/audit?from=2026-03-10&to=2026-03-01');
