@@ -24,6 +24,13 @@ export const listProducts = async (params: ProductListParams) => {
   return { items: res.data.data, meta: res.data.meta! };
 };
 
+/** Every category in use, A to Z. */
+export const listCategories = async () =>
+  (await api.get<ApiSuccess<string[]>>('/products/categories')).data.data;
+
+export const getProduct = async (slug: string) =>
+  (await api.get<ApiSuccess<Product>>(`/products/${slug}`)).data.data;
+
 export const createProduct = async (input: ProductInput) =>
   (await api.post<ApiSuccess<Product>>('/products', input)).data.data;
 

@@ -3,6 +3,8 @@ import type { OutletAssignment, StaffUser } from '@/types/api';
 /** Which dialog, if any, is open on the outlet detail page. */
 export type OutletDetailDialog =
   | { kind: 'none' }
+  | { kind: 'rename' }
+  | { kind: 'status' }
   | { kind: 'appoint' }
   | { kind: 'remove'; manager: StaffUser }
   | { kind: 'assign' }
@@ -13,6 +15,8 @@ export interface OutletDetailState {
 }
 
 export type OutletDetailAction =
+  | { type: 'rename' }
+  | { type: 'status' }
   | { type: 'appoint' }
   | { type: 'remove'; manager: StaffUser }
   | { type: 'assign' }
@@ -23,6 +27,10 @@ export const initialOutletDetailState: OutletDetailState = { dialog: { kind: 'no
 
 export function outletDetailReducer(state: OutletDetailState, action: OutletDetailAction): OutletDetailState {
   switch (action.type) {
+    case 'rename':
+      return { dialog: { kind: 'rename' } };
+    case 'status':
+      return { dialog: { kind: 'status' } };
     case 'appoint':
       return { dialog: { kind: 'appoint' } };
     case 'remove':

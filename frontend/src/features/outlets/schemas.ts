@@ -51,6 +51,6 @@ export const existingManagerFormSchema = z.object({
 export type ExistingManagerFormValues = z.infer<typeof existingManagerFormSchema>;
 
 export const detailSearchSchema = z.object({
-  tab: z.enum(['managers', 'catalog']).optional().catch(undefined),
+  tab: z.enum(['overview', 'managers', 'catalog']).optional().catch(undefined),
 });
 export type DetailTab = NonNullable<z.infer<typeof detailSearchSchema>['tab']>;

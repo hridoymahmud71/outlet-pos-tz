@@ -8,7 +8,7 @@ const route = getRouteApi('/_authed/hq/outlets/$outletSlug/');
 /** Owns the page state: which outlet and tab (from the URL) and which dialog is open (a reducer). */
 export function OutletDetailProvider({ children }: { children: ReactNode }) {
   const { outletSlug } = route.useParams();
-  const { tab = 'managers' } = route.useSearch();
+  const { tab = 'overview' } = route.useSearch();
   const navigate = route.useNavigate();
   const [state, dispatch] = useReducer(outletDetailReducer, initialOutletDetailState);
 
@@ -23,6 +23,8 @@ export function OutletDetailProvider({ children }: { children: ReactNode }) {
       tab,
       setTab,
       dialog: state.dialog,
+      openRename: () => dispatch({ type: 'rename' }),
+      openStatus: () => dispatch({ type: 'status' }),
       openAppoint: () => dispatch({ type: 'appoint' }),
       openRemove: (manager) => dispatch({ type: 'remove', manager }),
       openAssign: () => dispatch({ type: 'assign' }),

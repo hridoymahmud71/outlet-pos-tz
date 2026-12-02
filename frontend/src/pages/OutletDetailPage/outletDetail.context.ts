@@ -11,6 +11,8 @@ export interface OutletDetailContextValue {
   setTab: (tab: DetailTab) => void;
 
   dialog: OutletDetailDialog;
+  openRename: () => void;
+  openStatus: () => void;
   openAppoint: () => void;
   openRemove: (manager: StaffUser) => void;
   openAssign: () => void;

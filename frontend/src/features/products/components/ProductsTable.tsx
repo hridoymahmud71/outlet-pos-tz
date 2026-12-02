@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { formatMoney } from '@/lib/format';
 import type { Product } from '@/types/api';
 import { EntityImage } from '@/components/common/EntityImage';
@@ -34,7 +35,13 @@ export function ProductsTable({ products, onEdit, onChangeStatus }: Props) {
                 <div className="flex items-center gap-3">
                   <EntityImage kind="product" />
                   <div className="min-w-0">
-                    <div className="font-medium">{product.name}</div>
+                    <Link
+                      to="/hq/products/$productSlug"
+                      params={{ productSlug: product.slug }}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      {product.name}
+                    </Link>
                     <div className="text-xs text-muted">
                       {product.sku}
                       {product.barcode ? ` · ${product.barcode}` : ''}

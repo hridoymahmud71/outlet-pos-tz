@@ -232,7 +232,7 @@ describe('HQ outlet detail', () => {
 
   it('shows the outlet and its managers, and links back to the list', async () => {
     detailReplies();
-    await openOutlets('/hq/outlets/gulshan');
+    await openOutlets('/hq/outlets/gulshan?tab=managers');
     expect(await screen.findByRole('heading', { name: 'Gulshan' })).toBeInTheDocument();
     expect(screen.getByText('Receipt code GUL')).toBeInTheDocument();
     expect(await screen.findByText('Gulshan Manager')).toBeInTheDocument();
@@ -257,7 +257,7 @@ describe('HQ outlet detail', () => {
         return HttpResponse.json({ status: 201, message: 'Created', data: manager() }, { status: 201 });
       })
     );
-    await openOutlets('/hq/outlets/gulshan');
+    await openOutlets('/hq/outlets/gulshan?tab=managers');
     await userEvent.click(await screen.findByRole('button', { name: /Appoint manager/ }));
     const form = within(screen.getByRole('dialog'));
     await userEvent.type(form.getByLabelText('Name'), 'Nadia Rahman');
@@ -281,7 +281,7 @@ describe('HQ outlet detail', () => {
         return HttpResponse.json({}, { status: 201 });
       })
     );
-    await openOutlets('/hq/outlets/gulshan');
+    await openOutlets('/hq/outlets/gulshan?tab=managers');
     await userEvent.click(await screen.findByRole('button', { name: /Appoint manager/ }));
     const form = within(screen.getByRole('dialog'));
     await userEvent.type(form.getByLabelText('Email'), 'not-an-email');
@@ -302,7 +302,7 @@ describe('HQ outlet detail', () => {
         return HttpResponse.json({ status: 201, message: 'Created', data: manager() }, { status: 201 });
       })
     );
-    await openOutlets('/hq/outlets/gulshan');
+    await openOutlets('/hq/outlets/gulshan?tab=managers');
     await userEvent.click(await screen.findByRole('button', { name: /Appoint manager/ }));
     const dialog = within(screen.getByRole('dialog'));
     await userEvent.click(dialog.getByLabelText('Use an existing user'));
@@ -320,7 +320,7 @@ describe('HQ outlet detail', () => {
         HttpResponse.json({ status: 409, message: 'An outlet must keep at least one manager' }, { status: 409 })
       )
     );
-    await openOutlets('/hq/outlets/gulshan');
+    await openOutlets('/hq/outlets/gulshan?tab=managers');
     await userEvent.click(await screen.findByRole('button', { name: 'Remove' }));
     await userEvent.click(screen.getByRole('button', { name: 'Remove manager' }));
     expect(await screen.findByText('An outlet must keep at least one manager')).toBeInTheDocument();
@@ -409,6 +409,41 @@ describe('HQ outlet detail', () => {
 
     expect(await screen.findByText('Catalog updated')).toBeInTheDocument();
     expect(body).toEqual({ price_override: null, is_active: true });
+  });
+
+  it('opens on an overview with the slug, code and dates, and can rename from there', async () => {
+    detailReplies();
+    let body: unknown;
+    server.use(
+      http.patch('*/api/v1/outlets/gulshan', async ({ request }) => {
+        body = await request.json();
+        return ok(outlet({ name: 'Gulshan Central' }));
+      })
+    );
+    await openOutlets('/hq/outlets/gulshan');
+    expect(await screen.findByRole('tab', { name: 'Overview', selected: true })).toBeInTheDocument();
+    const details = within(await screen.findByText('Slug').then((el) => el.closest('dl')!));
+    expect(details.getByText('gulshan')).toBeInTheDocument();
+    expect(details.getByText('GUL')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    const name = within(screen.getByRole('dialog')).getByLabelText('Name');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Gulshan Central');
+    await userEvent.click(screen.getByRole('button', { name: 'Save name' }));
+    expect(await screen.findByText('Outlet renamed')).toBeInTheDocument();
+    expect(body).toEqual({ name: 'Gulshan Central' });
+  });
+
+  it('changes the status from the overview, and hides the action once closed', async () => {
+    detailReplies();
+    server.use(http.patch('*/api/v1/outlets/gulshan/status', () => ok(outlet({ status: 'TEMPORARILY_CLOSED' }))));
+    await openOutlets('/hq/outlets/gulshan');
+    await userEvent.click(await screen.findByRole('button', { name: 'Change status' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await userEvent.click(dialog.getByLabelText(/^Temporarily closed/));
+    await userEvent.click(dialog.getByRole('button', { name: 'Change status' }));
+    expect(await screen.findByText('Gulshan is now temporarily closed')).toBeInTheDocument();
   });
 
   it('keeps users without the outlets permission out', async () => {

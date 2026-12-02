@@ -21,6 +21,7 @@ describe('browser tab title', () => {
   it('follows the page when the user navigates', async () => {
     server.use(
       http.get('*/api/v1/products', () => HttpResponse.json(empty)),
+      http.get('*/api/v1/products/categories', () => HttpResponse.json({ status: 200, message: 'OK', data: [] })),
       http.get('*/api/v1/outlets', () => HttpResponse.json(empty))
     );
     signIn(hqSession(['catalog.manage', 'outlets.manage']));
@@ -37,7 +38,7 @@ describe('browser tab title', () => {
         HttpResponse.json({
           status: 200,
           message: 'OK',
-          data: { slug: 'gulshan', code: 'GUL', name: 'Gulshan', status: 'ACTIVE', status_changed_at: '', created_at: '' },
+          data: { slug: 'gulshan', code: 'GUL', name: 'Gulshan', status: 'ACTIVE', status_changed_at: '2026-01-01T00:00:00Z', created_at: '2026-01-01T00:00:00Z' },
         })
       ),
       http.get('*/api/v1/outlets/gulshan/managers', () => HttpResponse.json({ status: 200, message: 'OK', data: [] }))

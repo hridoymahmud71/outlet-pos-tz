@@ -1,7 +1,9 @@
 import { Plus } from 'lucide-react';
 import { useDebouncedField } from '@/hooks/useDebouncedField';
 import { Button } from '@/components/ui/Button';
+import { ComboBox } from '@/components/ui/ComboBox';
 import { Select } from '@/components/ui/Select';
+import { useProductCategories } from '../hooks';
 import { PRODUCT_FILTER_STATUSES, type ProductFilters } from '../schemas';
 import { PRODUCT_STATUS_LABEL } from '../status';
 
@@ -14,7 +16,7 @@ interface Props {
 /** Search, category and status filters plus the "new product" action. */
 export function ProductsToolbar({ filters, onFilters, onCreate }: Props) {
   const [searchText, setSearchText] = useDebouncedField(filters.search, (search) => onFilters({ search }));
-  const [categoryText, setCategoryText] = useDebouncedField(filters.category, (category) => onFilters({ category }));
+  const categories = useProductCategories();
 
   return (
     <>
@@ -39,17 +41,13 @@ export function ProductsToolbar({ filters, onFilters, onCreate }: Props) {
             onChange={(event) => setSearchText(event.target.value)}
           />
         </div>
-        <div className="w-40">
-          <label htmlFor="product-category" className="field-label">
-            Category
-          </label>
-          <input
-            id="product-category"
-            className="input"
-            value={categoryText}
-            onChange={(event) => setCategoryText(event.target.value)}
-          />
-        </div>
+        <ComboBox
+          label="Category"
+          className="w-48"
+          options={categories.data ?? []}
+          value={filters.category}
+          onChange={(category) => onFilters({ category })}
+        />
         <Select
           label="Status"
           className="w-44"
