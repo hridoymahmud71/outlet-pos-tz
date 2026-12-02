@@ -54,6 +54,7 @@ const options: swaggerJsdoc.Options = {
     tags: [
       { name: 'Health', description: 'Liveness and database check' },
       { name: 'Auth', description: 'Login, logout and current user' },
+      { name: 'Outlets', description: 'Outlets, their status and managers' },
     ],
     components: {
       securitySchemes: {

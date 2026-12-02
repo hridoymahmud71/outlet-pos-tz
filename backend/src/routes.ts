@@ -2,10 +2,12 @@ import { Router } from 'express';
 import { API_V1_BASE } from './constants/routes.constant';
 import authRoutes from './modules/auth/auth.route';
 import healthRoutes from './modules/health/health.route';
+import outletsRoutes from './modules/outlets/outlets.route';
 
 const v1 = Router();
 v1.use(healthRoutes);
 v1.use(authRoutes);
+v1.use(outletsRoutes);
 
 const router = Router();
 router.use(API_V1_BASE, v1);

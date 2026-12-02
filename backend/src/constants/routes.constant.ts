@@ -8,6 +8,10 @@ export const API_V1_BASE = `${API_PREFIX}/${API_VERSION}`;
 
 export const ROUTES = {
   HEALTH: '/health',
+  OUTLETS: {
+    BASE: '/outlets',
+    ONE: '/outlets/:outletSlug',
+  },
   AUTH: {
     LOGIN: '/auth/login',
     LOGOUT: '/auth/logout',

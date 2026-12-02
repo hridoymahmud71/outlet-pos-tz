@@ -1,0 +1,83 @@
+paths:
+  /outlets:
+    get:
+      tags: [Outlets]
+      summary: List outlets (HQ)
+      description: >
+        Requires `outlets.manage`. By default CLOSED outlets are hidden; pass
+        `status=all` or a single status to change that.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: search
+          in: query
+          description: Matches name, code or slug
+          schema: { type: string }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [UPCOMING, ACTIVE, TEMPORARILY_CLOSED, CLOSED, all]
+      responses:
+        '200':
+          description: Page of outlets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Outlet'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /outlets/{outletSlug}:
+    get:
+      tags: [Outlets]
+      summary: Get one outlet
+      description: >
+        Any member of that outlet can read it; HQ users can read any outlet.
+        Users of other outlets get 403.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+      responses:
+        '200':
+          description: The outlet
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    $ref: '#/components/schemas/Outlet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  schemas:
+    Outlet:
+      type: object
+      properties:
+        slug: { type: string, example: gulshan }
+        code: { type: string, example: GUL, description: Receipt prefix }
+        name: { type: string, example: Gulshan }
+        status:
+          { type: string, enum: [UPCOMING, ACTIVE, TEMPORARILY_CLOSED, CLOSED] }
+        status_changed_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
