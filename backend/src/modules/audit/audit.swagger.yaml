@@ -28,6 +28,7 @@ paths:
           schema: { type: string, enum: [yes] }
         - $ref: '#/components/parameters/AuditFrom'
         - $ref: '#/components/parameters/AuditTo'
+        - $ref: '#/components/parameters/AuditTz'
       responses:
         '200':
           $ref: '#/components/responses/AuditList'
@@ -57,6 +58,7 @@ paths:
         - $ref: '#/components/parameters/AuditEntityId'
         - $ref: '#/components/parameters/AuditFrom'
         - $ref: '#/components/parameters/AuditTo'
+        - $ref: '#/components/parameters/AuditTz'
       responses:
         '200':
           $ref: '#/components/responses/AuditList'
@@ -88,13 +90,19 @@ components:
     AuditFrom:
       name: from
       in: query
-      description: First day, inclusive (business time zone, BUSINESS_TZ)
+      description: First day, inclusive, counted in `tz` (default: the business time zone)
       schema: { type: string, format: date }
     AuditTo:
       name: to
       in: query
-      description: Last day, inclusive (business time zone, BUSINESS_TZ)
+      description: Last day, inclusive, counted in `tz` (default: the business time zone)
       schema: { type: string, format: date }
+    AuditTz:
+      name: tz
+      in: query
+      description: >
+        The viewer's IANA time zone (the browser reports it, e.g. Asia/Dhaka). `from` and `to` are days in this zone, so the day picked is the day the page shows. Without it, BUSINESS_TZ is used.
+      schema: { type: string, example: Asia/Dhaka }
   responses:
     AuditList:
       description: Page of audit entries

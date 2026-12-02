@@ -460,6 +460,43 @@ describe('sales', () => {
     });
   });
 
+  describe('days in the viewer time zone', () => {
+    it('counts days in the zone the page sends, so the day picked is the day it shows', async () => {
+      const ctx = await createOutletWithManager(admin.token);
+      const p = await newProduct(5, { outletCtx: ctx });
+      const opts = { outletSlug: ctx.outlet.slug, token: ctx.manager.token };
+      const made = (await sell([{ product_slug: p.slug, quantity: 1 }], opts).expect(201)).body.data;
+      // 02:00 UTC on 11 Mar is 22:00 on 10 Mar in New York, but 08:00 on 11 Mar in Dhaka.
+      const outletRow = await Outlet.findOne({ where: { slug: ctx.outlet.slug } });
+      await Sale.update(
+        { created_at: new Date('2026-03-11T02:00:00Z') },
+        { where: { outlet_id: outletRow!.id, receipt_no: made.receipt_no } }
+      );
+      const found = async (day: string, tz: string) =>
+        (
+          await api()
+            .get(`/api/v1/outlets/${ctx.outlet.slug}/sales`)
+            .query({ from: day, to: day, tz })
+            .set(bearer(ctx.manager.token))
+            .expect(200)
+        ).body.data.length;
+      expect(await found('2026-03-10', 'America/New_York')).toBe(1);
+      expect(await found('2026-03-11', 'America/New_York')).toBe(0);
+      expect(await found('2026-03-11', 'Asia/Dhaka')).toBe(1);
+      expect(await found('2026-03-10', 'Asia/Dhaka')).toBe(0);
+    });
+
+    it('rejects a time zone that does not exist, and accepts none', async () => {
+      const ctx = await createOutletWithManager(admin.token);
+      const list = (query: Record<string, unknown>) =>
+        api().get(`/api/v1/outlets/${ctx.outlet.slug}/sales`).query(query).set(bearer(ctx.manager.token));
+      await list({ from: '2026-03-11', tz: 'Mars/Olympus' }).expect(400);
+      await list({ from: '2026-03-11', tz: 'UTC' }).expect(200);
+      await list({ from: '2026-03-11', tz: '' }).expect(200);
+      await list({ from: '2026-03-11' }).expect(200);
+    });
+  });
+
   describe('search', () => {
     it('finds a receipt by its code, part of it, or its number, and treats % and _ literally', async () => {
       const ctx = await createOutletWithManager(admin.token);

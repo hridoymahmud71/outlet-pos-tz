@@ -241,6 +241,7 @@ class SalesService {
         from: query.from,
         to: query.to,
         search: query.search,
+        timeZone: query.tz || undefined,
       },
       page
     );

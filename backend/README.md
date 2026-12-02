@@ -40,7 +40,7 @@ The app checks them at startup and refuses to start if one is missing or invalid
 | `JWT_SECRET` | — required | at least 32 characters |
 | `TEST_DB_NAME` | `<DB_NAME>_e2e` | optional: database used by `npm test` (must contain "test") |
 | `JWT_EXPIRES_IN` | `12h` | token lifetime (e.g. `30m`, `12h`, `7d`) |
-| `BUSINESS_TZ` | `Asia/Dhaka` | IANA time zone that decides which day a sale or event belongs to: in reports and in the day filters of the sales list and audit log |
+| `BUSINESS_TZ` | `Asia/Dhaka` | IANA time zone that decides which day a sale belongs to in the reports, and in the day filters of the sales list and audit log when no `tz` is sent (the web app sends the browser's zone) |
 | `DEMO_USER_PASSWORD` | — | shared password for demo users; only used by `seed:demo` |
 | `ADMIN_PASSWORD` | — | optional, only for `admin:create`; if unset you're prompted (input hidden) |
 
