@@ -1,4 +1,5 @@
 import * as yup from 'yup';
+import { isDay } from './date.utils';
 import { fromCents, toCents } from './money.utils';
 
 const MONEY_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
@@ -19,3 +20,11 @@ export const moneySchema = () =>
       MONEY_PATTERN.test(value ?? '') ? fromCents(toCents(value)) : value
     )
     .matches(MONEY_PATTERN, 'must be a positive amount with at most 2 decimals');
+
+/** A calendar day like 2026-03-31, used by the date range filters. */
+export const daySchema = () =>
+  yup
+    .string()
+    .test('is-day', 'must be a real date like 2026-03-31', (value) =>
+      value === undefined || value === null ? true : isDay(value)
+    );

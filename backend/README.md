@@ -40,6 +40,7 @@ The app checks them at startup and refuses to start if one is missing or invalid
 | `JWT_SECRET` | — required | at least 32 characters |
 | `TEST_DB_NAME` | `<DB_NAME>_e2e` | optional: database used by `npm test` (must contain "test") |
 | `JWT_EXPIRES_IN` | `12h` | token lifetime (e.g. `30m`, `12h`, `7d`) |
+| `BUSINESS_TZ` | `Asia/Dhaka` | IANA time zone that decides which day a sale belongs to in reports |
 | `DEMO_USER_PASSWORD` | — | shared password for demo users; only used by `seed:demo` |
 | `ADMIN_PASSWORD` | — | optional, only for `admin:create`; if unset you're prompted (input hidden) |
 
@@ -138,6 +139,7 @@ npm run test:watch  # re-run on change
 | `npm run migrate:*` | see [Migrations](#migrations) |
 | `npm run admin:create` | create a Super Admin HQ user |
 | `npm run seed:demo` | load demo data |
+| `npm run reports:rebuild -- --from 2026-01-01 [--to ...] [--outlet slug]` | rebuild the daily sales summary (the reports read model) from the sales table |
 
 ## Structure
 ```

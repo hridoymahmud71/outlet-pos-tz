@@ -45,6 +45,81 @@ class ReportsRepository {
     });
   }
 
+  /** Revenue and units per outlet; outlets without sales show 0. */
+  revenueByOutlet(from: string, to: string) {
+    return sequelize.query<{ slug: string; name: string; revenue: string; units: number }>(
+      `SELECT o.slug, o.name, COALESCE(SUM(d.revenue), 0) AS revenue,
+              COALESCE(SUM(d.quantity), 0)::int AS units
+         FROM outlets o
+         LEFT JOIN outlet_daily_product_sales d
+                ON d.outlet_id = o.id AND d.sales_date BETWEEN :from::date AND :to::date
+        GROUP BY o.id
+        ORDER BY revenue DESC, o.name ASC`,
+      { replacements: { from, to }, type: QueryTypes.SELECT }
+    );
+  }
+
+  /**
+   * Best sellers per outlet: most units first, then most revenue, then product id so the
+   * order is always the same. One window query for every outlet, no query per outlet.
+   */
+  topProducts(from: string, to: string, limit: number, outletId?: number) {
+    return sequelize.query<{
+      outlet_slug: string;
+      outlet_name: string;
+      product_slug: string;
+      sku: string;
+      product_name: string;
+      quantity: number;
+      revenue: string;
+      rank: number;
+    }>(
+      `WITH totals AS (
+         SELECT d.outlet_id, d.product_id, SUM(d.quantity)::int AS quantity,
+                SUM(d.revenue) AS revenue
+           FROM outlet_daily_product_sales d
+          WHERE d.sales_date BETWEEN :from::date AND :to::date
+            AND (:outletId::bigint IS NULL OR d.outlet_id = :outletId::bigint)
+          GROUP BY d.outlet_id, d.product_id
+       ), ranked AS (
+         SELECT t.*, ROW_NUMBER() OVER (
+                  PARTITION BY t.outlet_id
+                  ORDER BY t.quantity DESC, t.revenue DESC, t.product_id ASC
+                )::int AS rank
+           FROM totals t
+       )
+       SELECT o.slug AS outlet_slug, o.name AS outlet_name, p.slug AS product_slug, p.sku,
+              p.name AS product_name, r.quantity, r.revenue, r.rank
+         FROM ranked r
+         JOIN outlets o ON o.id = r.outlet_id
+         JOIN products p ON p.id = r.product_id
+        WHERE r.rank <= :limit
+        ORDER BY o.name ASC, r.rank ASC`,
+      {
+        replacements: { from, to, limit, outletId: outletId ?? null },
+        type: QueryTypes.SELECT,
+      }
+    );
+  }
+
+  outlets() {
+    return sequelize.query<{ slug: string; name: string }>(
+      'SELECT slug, name FROM outlets ORDER BY name ASC',
+      { type: QueryTypes.SELECT }
+    );
+  }
+
+  dailyTotals(outletId: number, from: string, to: string) {
+    return sequelize.query<{ day: string; revenue: string; units: number }>(
+      `SELECT to_char(d.sales_date, 'YYYY-MM-DD') AS day, SUM(d.revenue) AS revenue,
+              SUM(d.quantity)::int AS units
+         FROM outlet_daily_product_sales d
+        WHERE d.outlet_id = :outletId AND d.sales_date BETWEEN :from::date AND :to::date
+        GROUP BY d.sales_date ORDER BY d.sales_date`,
+      { replacements: { outletId, from, to }, type: QueryTypes.SELECT }
+    );
+  }
+
   /** Rebuilds a whole date range (all outlets, or one) from the sales table. */
   async rebuildRange(from: string, to: string, outletId?: number) {
     await sequelize.transaction(async (transaction: Transaction) => {

@@ -38,6 +38,11 @@ export const ROUTES = {
     BASE: '/audit-logs',
     OUTLET: '/outlets/:outletSlug/audit-logs',
   },
+  REPORTS: {
+    REVENUE_BY_OUTLET: '/reports/revenue-by-outlet',
+    TOP_PRODUCTS: '/reports/top-products',
+    OUTLET_SUMMARY: '/outlets/:outletSlug/reports/summary',
+  },
   PERMISSIONS: '/permissions',
   ROLES: {
     HQ: '/hq/roles',

@@ -161,8 +161,8 @@ Every event uses the envelope `{ event_id, type, version, occurred_at, actor_use
 | M1b | Swagger API docs setup (`/api-docs`) | ✅ done |
 | M2 | Auth, decorators, roles, users, outlets + managers, with tests | done (merged to backend-dev) |
 | M3 | Products, assignment + price override, POS catalog, stock | done (merged to backend-dev) |
-| M4 | Sales transaction, idempotency, void, sales lists, functional + concurrency tests | in review |
-| M5 | Event bus, audit, low-stock, daily summary, reports, permission cache | |
+| M4 | Sales transaction, idempotency, void, sales lists, functional + concurrency tests | done (merged to backend-dev) |
+| M5 | Event bus, audit, low-stock, daily summary, reports + report cache | in review (permission cache not done) |
 | M5b | Live updates (SSE) | optional |
 | M6 | Frontend: consoles, POS + carts, sales/void, stock, HQ pages, users/roles, dashboard | |
 | M7 | Dockerfiles, docker-compose, deployment | |

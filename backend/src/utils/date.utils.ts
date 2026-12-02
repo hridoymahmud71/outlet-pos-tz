@@ -13,9 +13,12 @@ export const businessDay = (moment: Date | string): string =>
 
 export const today = () => businessDay(new Date());
 
-export const isDay = (value: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+/** A real calendar day written YYYY-MM-DD (2026-02-30 is rejected). */
+export const isDay = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
 
 /** Whole days from `from` to `to`, both included. */
 export const daysBetween = (from: string, to: string): number =>

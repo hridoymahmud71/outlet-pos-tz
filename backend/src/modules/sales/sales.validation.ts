@@ -2,6 +2,7 @@ import * as yup from 'yup';
 import { PAYMENT_METHOD, SALE_STATUS } from '../../constants/status.constant';
 import { paginationQuerySchema } from '../../utils/pagination.utils';
 import { SLUG_PATTERN } from '../../utils/slug.utils';
+import { daySchema } from '../../utils/validation.utils';
 
 export const outletSlugParamSchema = yup.object({
   outletSlug: yup.string().matches(SLUG_PATTERN).max(80).required(),
@@ -34,9 +35,7 @@ export const voidSaleSchema = yup.object({
   reason: yup.string().trim().min(3).max(255).required(),
 });
 
-const day = yup
-  .string()
-  .matches(/^\d{4}-\d{2}-\d{2}$/, 'must be a date like 2026-03-31');
+const day = daySchema();
 
 export const listSalesQuerySchema = paginationQuerySchema.shape({
   status: yup.string().oneOf(Object.values(SALE_STATUS)).optional(),

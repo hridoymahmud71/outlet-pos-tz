@@ -59,6 +59,7 @@ const options: swaggerJsdoc.Options = {
       { name: 'Inventory', description: 'Outlet stock levels and adjustments' },
       { name: 'Sales', description: 'Checkout, receipts and voids' },
       { name: 'Audit', description: 'Append-only history of changes' },
+      { name: 'Reports', description: 'Revenue and best sellers' },
       { name: 'Users', description: 'HQ users and outlet staff' },
       { name: 'Roles', description: 'Permissions and roles (HQ and per outlet)' },
       { name: 'Outlets', description: 'Outlets, their status and managers' },
