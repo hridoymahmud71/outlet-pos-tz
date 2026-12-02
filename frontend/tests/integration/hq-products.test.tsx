@@ -26,6 +26,9 @@ const meta = (totalItems: number, currentPage = 1, totalPages = 1) => ({ current
 const listReplies = (items: Product[], pageMeta = meta(items.length)) => {
   const calls: URLSearchParams[] = [];
   server.use(
+    http.get('*/api/v1/products/categories', () =>
+      HttpResponse.json({ status: 200, message: 'OK', data: ['Jackets', 'Shirts', 'T-Shirts'] })
+    ),
     http.get('*/api/v1/products', ({ request }) => {
       calls.push(new URL(request.url).searchParams);
       return HttpResponse.json({ status: 200, message: 'OK', data: items, meta: pageMeta });
@@ -114,6 +117,40 @@ describe('HQ products page', () => {
     expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: /Next/ }));
     await waitFor(() => expect(calls.at(-1)?.get('page')).toBe('2'));
+  });
+
+  describe('category filter', () => {
+    it('offers the categories in use, filters by the chosen one, and clears it', async () => {
+      const calls = listReplies([product()]);
+      const router = await openProducts();
+      await screen.findByText('Linen Shirt');
+
+      await userEvent.click(screen.getByRole('combobox', { name: 'Category' }));
+      expect(await screen.findByRole('option', { name: 'T-Shirts' })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('option', { name: 'Jackets' }));
+      await waitFor(() => expect(calls.at(-1)?.get('category')).toBe('Jackets'));
+
+      await userEvent.click(screen.getByRole('button', { name: 'Clear Category' }));
+      // The unfiltered list is still cached, so no new request: check the box and the address bar.
+      await waitFor(() => expect(screen.getByRole('combobox', { name: 'Category' })).toHaveValue(''));
+      expect(router.state.location.search).not.toHaveProperty('category');
+    });
+
+    it('narrows the options while typing and reads the category from the address bar', async () => {
+      const calls = listReplies([product()]);
+      await openProducts('/hq/products?category=Shirts');
+      await screen.findByText('Linen Shirt');
+      expect(calls[0].get('category')).toBe('Shirts');
+      const box = screen.getByRole('combobox', { name: 'Category' });
+      expect(box).toHaveValue('Shirts');
+
+      await userEvent.clear(box);
+      await userEvent.type(box, 'jack');
+      expect(within(screen.getByRole('listbox', { name: 'Category' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Jackets']);
+      await userEvent.clear(box);
+      await userEvent.type(box, 'zzz');
+      expect(await screen.findByText('No matches')).toBeInTheDocument();
+    });
   });
 
   describe('create', () => {

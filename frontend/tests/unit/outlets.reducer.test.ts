@@ -26,6 +26,8 @@ describe('outletsReducer', () => {
 
 describe('outletDetailReducer', () => {
   it('opens each dialog and closes it again', () => {
+    expect(outletDetailReducer(initialOutletDetailState, { type: 'rename' }).dialog).toEqual({ kind: 'rename' });
+    expect(outletDetailReducer(initialOutletDetailState, { type: 'status' }).dialog).toEqual({ kind: 'status' });
     expect(outletDetailReducer(initialOutletDetailState, { type: 'appoint' }).dialog).toEqual({ kind: 'appoint' });
     expect(outletDetailReducer(initialOutletDetailState, { type: 'remove', manager }).dialog).toEqual({
       kind: 'remove',

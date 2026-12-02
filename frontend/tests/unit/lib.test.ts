@@ -57,3 +57,13 @@ describe('fieldErrors', () => {
     expect(fieldErrors(['name_extra is bad'], ['name'])).toEqual({});
   });
 });
+
+describe('formatDateTime', () => {
+  it('formats a real date and never throws on a missing or invalid one', async () => {
+    const { formatDateTime } = await import('@/lib/format');
+    expect(formatDateTime('2026-02-03T10:00:00Z')).toMatch(/2026/);
+    expect(formatDateTime('')).toBe('');
+    expect(formatDateTime(null)).toBe('');
+    expect(formatDateTime('not a date')).toBe('');
+  });
+});
