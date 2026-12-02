@@ -1,5 +1,6 @@
 import { formatMoney } from '@/lib/format';
 import type { Product } from '@/types/api';
+import { EntityImage } from '@/components/common/EntityImage';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { PRODUCT_TRANSITIONS } from '../status';
@@ -30,10 +31,15 @@ export function ProductsTable({ products, onEdit, onChangeStatus }: Props) {
           {products.map((product) => (
             <tr key={product.slug}>
               <td>
-                <div className="font-medium">{product.name}</div>
-                <div className="text-xs text-muted">
-                  {product.sku}
-                  {product.barcode ? ` · ${product.barcode}` : ''}
+                <div className="flex items-center gap-3">
+                  <EntityImage kind="product" />
+                  <div className="min-w-0">
+                    <div className="font-medium">{product.name}</div>
+                    <div className="text-xs text-muted">
+                      {product.sku}
+                      {product.barcode ? ` · ${product.barcode}` : ''}
+                    </div>
+                  </div>
                 </div>
               </td>
               <td className="hidden md:table-cell">{product.category}</td>

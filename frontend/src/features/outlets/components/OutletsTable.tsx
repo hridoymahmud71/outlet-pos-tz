@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { formatDateTime } from '@/lib/format';
 import type { Outlet } from '@/types/api';
+import { EntityImage } from '@/components/common/EntityImage';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { OUTLET_TRANSITIONS } from '../status';
@@ -31,13 +32,16 @@ export function OutletsTable({ outlets, onRename, onChangeStatus }: Props) {
           {outlets.map((outlet) => (
             <tr key={outlet.slug}>
               <td>
-                <Link
-                  to="/hq/outlets/$outletSlug"
-                  params={{ outletSlug: outlet.slug }}
-                  className="font-medium text-primary hover:underline"
-                >
-                  {outlet.name}
-                </Link>
+                <div className="flex items-center gap-3">
+                  <EntityImage kind="outlet" />
+                  <Link
+                    to="/hq/outlets/$outletSlug"
+                    params={{ outletSlug: outlet.slug }}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    {outlet.name}
+                  </Link>
+                </div>
               </td>
               <td className="tabular-nums">{outlet.code}</td>
               <td>

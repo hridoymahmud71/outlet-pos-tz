@@ -2,12 +2,14 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { buttonClasses } from '@/components/ui/button-styles';
+import { usePageTitle } from '@/hooks/usePageTitle';
 
 export const Route = createFileRoute('/forbidden')({
   component: Forbidden,
 });
 
 function Forbidden() {
+  usePageTitle('No access');
   return (
     <div className="grid min-h-dvh place-items-center p-6 text-center">
       <div>

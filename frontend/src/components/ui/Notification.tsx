@@ -5,7 +5,8 @@
  */
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, CheckCircle2, Info, Loader2, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
+import { Spinner } from './Spinner';
 import { cn } from '@/lib/cn';
 
 export type NotificationType = 'info' | 'success' | 'warning' | 'error' | 'loading';
@@ -24,7 +25,7 @@ const CONFIG: Record<NotificationType, { tone: string; bar: string; icon: ReactN
   success: { tone: 'border-success/40 bg-success/10 text-success', bar: 'bg-success', icon: <CheckCircle2 className="size-6" /> },
   warning: { tone: 'border-warning/40 bg-warning/10 text-warning', bar: 'bg-warning', icon: <AlertTriangle className="size-6" /> },
   error: { tone: 'border-danger/40 bg-danger/10 text-danger', bar: 'bg-danger', icon: <XCircle className="size-6" /> },
-  loading: { tone: 'border-border bg-surface-2 text-muted', bar: 'bg-muted', icon: <Loader2 className="size-6 animate-spin" /> },
+  loading: { tone: 'border-border bg-surface-2 text-muted', bar: 'bg-muted', icon: <Spinner size="md" /> },
 };
 
 export function Notification({ type, title, message, duration, onClose }: NotificationProps) {

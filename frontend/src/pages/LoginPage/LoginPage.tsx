@@ -2,10 +2,12 @@ import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { LoginBrandPanel } from '@/features/auth/components/LoginBrandPanel';
 import { LoginForm } from '@/features/auth/components/LoginForm';
 import { safeRedirect } from '@/features/auth/schemas';
+import { usePageTitle } from '@/hooks/usePageTitle';
 
 const route = getRouteApi('/login');
 
 export function LoginPage() {
+  usePageTitle('Sign in');
   const router = useRouter();
   const { redirect } = route.useSearch();
 

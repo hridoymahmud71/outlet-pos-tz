@@ -2,10 +2,12 @@ import { ChangeStatusDialog } from '@/features/products/components/ChangeStatusD
 import { ProductFormDialog } from '@/features/products/components/ProductFormDialog';
 import { ProductsList } from '@/features/products/components/ProductsList';
 import { ProductsToolbar } from '@/features/products/components/ProductsToolbar';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { useProductsPage } from './products.context';
 import { ProductsProvider } from './ProductsProvider';
 
 export function ProductsPage() {
+  usePageTitle('Products');
   return (
     <ProductsProvider>
       <ProductsPageContent />

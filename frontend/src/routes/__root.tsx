@@ -3,8 +3,10 @@ import type { QueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/cn';
 import { buttonClasses } from '@/components/ui/button-styles';
 import { Toaster } from '@/components/common/Toaster';
+import { usePageTitle } from '@/hooks/usePageTitle';
 
 function NotFound() {
+  usePageTitle('Page not found');
   return (
     <div className="grid min-h-dvh place-items-center p-6 text-center">
       <div>
