@@ -72,6 +72,33 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+  /products/categories:
+    get:
+      tags: [Products]
+      summary: List the categories in use
+      description: >
+        Needs `catalog.manage`. Every distinct category across all products, sorted A to Z.
+        Feeds the category filter in HQ.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The categories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    type: array
+                    items: { type: string }
+                    example: [Accessories, Jackets, T-Shirts]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /products/{productSlug}:
     get:
       tags: [Products]

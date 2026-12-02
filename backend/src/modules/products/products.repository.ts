@@ -1,4 +1,4 @@
-import { Op, Transaction, WhereOptions } from 'sequelize';
+import { col, fn, Op, Transaction, WhereOptions } from 'sequelize';
 import { Product } from '../../models';
 import { PageParams } from '../../utils/pagination.utils';
 
@@ -47,6 +47,15 @@ class ProductsRepository {
       limit,
       offset,
     });
+  }
+
+  async distinctCategories() {
+    const rows = await Product.findAll({
+      attributes: [[fn('DISTINCT', col('category')), 'category']],
+      order: [['category', 'ASC']],
+      raw: true,
+    });
+    return rows.map((row) => (row as unknown as { category: string }).category);
   }
 
   create(data: Record<string, unknown>) {
