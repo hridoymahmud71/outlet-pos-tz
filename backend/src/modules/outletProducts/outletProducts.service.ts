@@ -75,6 +75,11 @@ class OutletProductsService {
     return { items: rows.map(toOutletProductView), meta: buildPaginationMeta(count, page) };
   }
 
+  /** The categories that have something to sell, for the till category tabs. */
+  catalogCategories(outlet: Outlet) {
+    return outletProductsRepository.catalogCategories(outlet.id);
+  }
+
   /** Everything assigned to the outlet, sellable or not. */
   async assignments(outlet: Outlet, query: ListAssignmentsQuery) {
     const page = toPageParams(query);

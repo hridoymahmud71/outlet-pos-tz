@@ -103,12 +103,45 @@ paths:
           schema: { type: string }
         - name: category
           in: query
+          description: Only this category (case-insensitive)
           schema: { type: string }
       responses:
         '200':
           $ref: '#/components/responses/OutletProductList'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /outlets/{outletSlug}/catalog/categories:
+    get:
+      tags: [Outlet catalog]
+      summary: Categories of what the outlet can sell now
+      description: >
+        Needs `catalog.view`. The distinct categories among the sellable products (the same rule
+        as the catalog), A to Z. Used for the till category tabs, so they do not depend on how
+        many products have been loaded. Sold-out clearance items and switched-off products are
+        not counted.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+      responses:
+        '200':
+          description: Category names
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    type: array
+                    items: { type: string, example: T-Shirts }
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

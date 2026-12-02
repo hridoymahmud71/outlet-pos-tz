@@ -67,7 +67,8 @@ Interactive docs: Swagger UI at `/api-docs` (spec at `/api-docs.json`), hand-wri
 | Outlets | `POST /outlets` · `GET /outlets` · `GET, PATCH /outlets/:outletSlug` · `PATCH …/status` · `POST …/managers` | outlets.manage |
 | Products | `GET, POST /products` · `GET, PATCH /products/:productSlug` · `PATCH …/status` | catalog.manage |
 | Assignment | `PUT /outlets/:outletSlug/products/:productSlug` `{price_override, is_active}` | catalog.assign |
-| POS catalog | `GET /outlets/:outletSlug/catalog` (sellable products, effective price, stock; search name/SKU/barcode) | catalog.view |
+| POS catalog | `GET /outlets/:outletSlug/catalog` (sellable products, effective price, stock; search name/SKU/barcode, category filter, paged in a stable order) | catalog.view |
+| POS categories | `GET /outlets/:outletSlug/catalog/categories` (distinct categories of what can be sold now, A to Z) | catalog.view |
 | Stock | `GET /outlets/:outletSlug/inventory` · `PATCH …/inventory/:productSlug` `{change, low_stock_threshold?}` | inventory.view / .manage |
 | Sales | `POST /outlets/:outletSlug/sales` (`Idempotency-Key` header) | pos.sell |
 | Sales | `GET /outlets/:outletSlug/sales` · `GET …/sales/:receiptNo` | sales.view |
