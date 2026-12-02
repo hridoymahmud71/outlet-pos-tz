@@ -64,3 +64,58 @@
     @apply p-4 md:ml-64 md:p-6;
   }
 }
+
+/* Dialog, toast, badge, table. */
+@layer components {
+  .dialog-backdrop {
+    @apply fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4;
+  }
+  .dialog-box {
+    @apply max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-xl sm:max-w-lg sm:rounded-ui;
+  }
+  .toaster {
+    @apply pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4;
+  }
+  .toast {
+    @apply pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-ui border bg-surface p-3 text-sm shadow-lg;
+  }
+  .toast-success {
+    @apply border-success text-success;
+  }
+  .toast-error {
+    @apply border-danger text-danger;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+  .badge-success {
+    @apply bg-success/15 text-success;
+  }
+  .badge-info {
+    @apply bg-accent/15 text-accent;
+  }
+  .badge-warning {
+    @apply bg-warning/15 text-warning;
+  }
+  .badge-muted {
+    @apply bg-surface-2 text-muted;
+  }
+  .table-wrap {
+    @apply overflow-x-auto rounded-ui border border-border bg-surface;
+  }
+  .table {
+    @apply w-full text-left text-sm;
+  }
+  .table th {
+    @apply whitespace-nowrap border-b border-border bg-surface-2 px-3 py-2 font-medium text-muted;
+  }
+  .table td {
+    @apply border-b border-border px-3 py-2 align-middle;
+  }
+  .table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .toolbar {
+    @apply mb-4 flex flex-wrap items-end gap-3;
+  }
+}

@@ -20,6 +20,7 @@ Planned stack (M6): TanStack Router (file-based) · TanStack Query · Redux Tool
 src/routes/                  folders mirror URLs (like Next app/); route.tsx = layout, index.tsx = page
   _authed/hq/<page>/         -components/ -hooks/ = private to that page (the "-" prefix keeps them out of routing)
   _authed/outlet.$outletSlug/<page>/
+src/api/                     one file per backend resource (axios calls)
 src/components/ui|common/    shared UI;  src/hooks/  shared hooks
 src/lib/  src/store/  src/types/  src/styles/  src/app/ (providers, router)  tests/ (unit, integration)
 ```
