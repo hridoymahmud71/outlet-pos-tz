@@ -23,12 +23,12 @@ describe('roles and permissions', () => {
   });
 
   describe('GET /permissions', () => {
-    it('lists the 17 fixed permissions, filtered by scope on request', async () => {
+    it('lists the 18 fixed permissions, filtered by scope on request', async () => {
       const all = await api()
         .get('/api/v1/permissions')
         .set(bearer(admin.token))
         .expect(200);
-      expect(all.body.data.length).toBe(17);
+      expect(all.body.data.length).toBe(18);
 
       const outletOnly = await api()
         .get('/api/v1/permissions')
@@ -310,7 +310,7 @@ describe('roles and permissions', () => {
         (r: { slug: string }) => r.slug === 'super-admin'
       );
       expect(superAdmin.is_system).toBe(true);
-      expect(superAdmin.permissions.length).toBe(17);
+      expect(superAdmin.permissions.length).toBe(18);
     });
 
     it('protects Super Admin from edits and deletion (403)', async () => {

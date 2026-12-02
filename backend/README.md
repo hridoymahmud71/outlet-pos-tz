@@ -66,7 +66,8 @@ The app checks them at startup and refuses to start if one is missing or invalid
 | `003-create-store-operations` | outlet_inventory, outlet_receipt_counters, sales, sale_items |
 | `004-create-audit-and-reporting` | audit_logs, outlet_daily_product_sales |
 | `005-create-indexes` | pg_trgm extension and 15 performance indexes |
-| `006-seed-permissions-and-super-admin` | the 17 permissions, and the system **Super Admin** role with all of them |
+| `006-seed-permissions-and-super-admin` | the 17 original permissions, and the system **Super Admin** role with all of them |
+| `2026-12-03-001-outlets-access-permission` | the `outlets.access` permission (18 in all), given to **Super Admin** |
 
 Migrations 001–005 are generated from [`../schema-design/schema.sql`](../schema-design/schema.sql) and [`indexing.sql`](../schema-design/indexing.sql), and were checked to produce an **identical** schema (316 columns, constraints and indexes compared).
 

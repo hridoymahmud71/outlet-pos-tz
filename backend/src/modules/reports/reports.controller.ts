@@ -34,7 +34,7 @@ class ReportsController {
   }
 
   @Authenticated()
-  @RequirePermission(PERMISSION.OUTLET_REPORTS_VIEW)
+  @RequirePermission(PERMISSION.OUTLET_REPORTS_VIEW, PERMISSION.REPORTS_VIEW_ALL)
   @OutletScope()
   @ValidateParams(outletSlugParamSchema)
   @ValidateQuery(outletSummaryQuerySchema)
