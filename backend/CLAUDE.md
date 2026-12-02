@@ -20,6 +20,8 @@ Express 4 + TypeScript 5.9 + Sequelize 6 + PostgreSQL. Follows the house convent
 - **Repositories:** the only layer that touches Sequelize/SQL. A module never queries another module's tables; it calls that module's service or reacts to its events.
 
 ## API docs (Swagger)
+- One Swagger UI for all modules at `/api-docs`; the spec's server is `/api/v1`, so YAML paths are written **without** the prefix (`/auth/login`).
+- Routes: modules declare relative paths in `ROUTES` (`'/auth/login'`); the `/api/v1` prefix is mounted once in `routes.ts`. A future v2 is a new router.
 - Hand-written OpenAPI YAML per module: `src/modules/<m>/<m>.swagger.yaml` (top-level `paths:`). UI at `/api-docs`, JSON at `/api-docs.json`.
 - **Every endpoint ships with its YAML in the same commit** as its route. Reuse the shared components in `config/swagger.config.ts` (`$ref: '#/components/responses/Unauthorized'`, `parameters/IdempotencyKey`, `OutletSlug`, `Page`, `Limit`, `schemas/PaginationMeta`); add a tag in that file for a new module.
 - Mark protected routes with `security: [{ bearerAuth: [] }]` and name the required permission in the description.
