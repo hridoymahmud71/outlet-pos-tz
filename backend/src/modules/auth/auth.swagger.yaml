@@ -1,0 +1,117 @@
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in with email or username
+      description: >
+        Returns a JWT (HS256) plus the user profile and the union of permissions from all
+        their roles. Rate limited per IP. Blocked for disabled users and for users of a
+        CLOSED outlet.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, password]
+              properties:
+                identifier:
+                  type: string
+                  description: Email or username
+                  example: admin@outletpos.test
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: Login successful }
+                  data:
+                    allOf:
+                      - type: object
+                        properties:
+                          token: { type: string }
+                          expires_at: { type: string, format: date-time }
+                      - $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          description: Wrong email/username or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Account disabled or outlet closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Too many attempts
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Log out (revokes the current token)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token revoked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user, roles and permissions
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  schemas:
+    Profile:
+      type: object
+      properties:
+        user:
+          type: object
+          properties:
+            username: { type: string, example: gulshan-manager }
+            name: { type: string }
+            email: { type: string }
+            outlet:
+              nullable: true
+              description: null for HQ users
+              type: object
+              properties:
+                slug: { type: string, example: gulshan }
+                name: { type: string }
+                status: { type: string, enum: [UPCOMING, ACTIVE, TEMPORARILY_CLOSED, CLOSED] }
+            roles:
+              type: array
+              items:
+                type: object
+                properties:
+                  slug: { type: string, example: outlet-manager }
+                  name: { type: string }
+                  scope: { type: string, enum: [HQ, OUTLET] }
+        permissions:
+          type: array
+          items: { type: string, example: pos.sell }

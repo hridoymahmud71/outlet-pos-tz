@@ -51,7 +51,10 @@ const options: swaggerJsdoc.Options = {
         'JSON keys are snake_case; URLs use slugs (outlet, product, role, username).',
     },
     servers: [{ url: API_V1_BASE, description: 'API v1' }],
-    tags: [{ name: 'Health', description: 'Liveness and database check' }],
+    tags: [
+      { name: 'Health', description: 'Liveness and database check' },
+      { name: 'Auth', description: 'Login, logout and current user' },
+    ],
     components: {
       securitySchemes: {
         bearerAuth: {

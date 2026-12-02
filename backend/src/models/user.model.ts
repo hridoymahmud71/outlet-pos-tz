@@ -4,8 +4,10 @@ import {
   InferAttributes,
   InferCreationAttributes,
   Model,
+  NonAttribute,
 } from 'sequelize';
 import { sequelize } from '../config/database.config';
+import type Outlet from './outlet.model';
 import type { Models } from './index';
 
 class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
@@ -20,6 +22,9 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
   declare last_login_at: CreationOptional<Date | null>;
   declare created_at: CreationOptional<Date>;
   declare updated_at: CreationOptional<Date>;
+
+  /** Present only when a query includes the outlet association. */
+  declare outlet?: NonAttribute<Outlet>;
 
   static associate(models: Models) {
     User.belongsTo(models.Outlet, { foreignKey: 'outlet_id', as: 'outlet' });

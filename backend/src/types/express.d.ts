@@ -7,6 +7,8 @@ export interface AuthContext {
     name: string;
     username: string;
     email: string;
+    /** NULL for HQ users. */
+    outlet_status: string | null;
   };
   /** Permission codes from every role the user holds. */
   permissions: Set<string>;

@@ -8,4 +8,9 @@ export const API_V1_BASE = `${API_PREFIX}/${API_VERSION}`;
 
 export const ROUTES = {
   HEALTH: '/health',
+  AUTH: {
+    LOGIN: '/auth/login',
+    LOGOUT: '/auth/logout',
+    ME: '/auth/me',
+  },
 } as const;
