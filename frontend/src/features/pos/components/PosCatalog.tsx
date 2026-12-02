@@ -1,7 +1,7 @@
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/PageStates';
 import { Tabs, type TabItem } from '@/components/ui/Tabs';
 import type { OutletAssignment } from '@/types/api';
-import { useCatalog, useSyncCartStock } from '../hooks';
+import { useCatalog, usePosCart, useSyncCartStock } from '../hooks';
 import type { PosFilters } from '../schemas';
 import { ProductTile } from './ProductTile';
 
@@ -20,6 +20,7 @@ export function PosCatalog({ outletSlug, filters, onFilters, onAdd }: Props) {
   const whole = useCatalog(outletSlug);
   const found = useCatalog(outletSlug, filters.search ?? '');
   useSyncCartStock(outletSlug, whole.data);
+  const inCart = new Map(usePosCart(outletSlug).active.lines.map((line) => [line.product_slug, line.quantity]));
 
   if (found.isPending || whole.isPending) return <LoadingState label="Loading products" />;
   if (found.isError) return <ErrorState error={found.error} onRetry={() => void found.refetch()} />;
@@ -43,7 +44,7 @@ export function PosCatalog({ outletSlug, filters, onFilters, onAdd }: Props) {
       ) : (
         <div className="pos-grid">
           {shown.map((item) => (
-            <ProductTile key={item.product_slug} item={item} onAdd={onAdd} />
+            <ProductTile key={item.product_slug} item={item} inCart={inCart.get(item.product_slug)} onAdd={onAdd} />
           ))}
         </div>
       )}

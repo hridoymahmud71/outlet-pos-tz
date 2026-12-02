@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
 import { http, HttpResponse } from 'msw';
-import { defaultReportHandlers } from '../helpers/app';
+import { defaultHandlers } from '../helpers/app';
 import { setupServer } from 'msw/node';
 import { Providers } from '@/app/Providers';
 import { createAppRouter } from '@/app/router';
@@ -29,7 +29,7 @@ const cashierLogin: LoginResult = {
   permissions: ['pos.sell'],
 };
 
-const server = setupServer(...defaultReportHandlers);
+const server = setupServer(...defaultHandlers);
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();
@@ -87,10 +87,16 @@ describe('route guards', () => {
     expect(router.state.location.pathname).toBe('/outlet/gulshan/pos');
   });
 
-  it('lets HQ staff open any outlet console but hides pages they cannot use', async () => {
-    store.dispatch(setSession({ ...hqLogin, permissions: ['pos.sell'] }));
+  it('lets HQ staff with outlets.access open any outlet console', async () => {
+    store.dispatch(setSession({ ...hqLogin, permissions: ['pos.sell', 'outlets.access'] }));
     await open('/outlet/dhanmondi/pos');
     expect(await screen.findByRole('heading', { name: 'Point of sale' })).toBeInTheDocument();
+  });
+
+  it('keeps HQ staff without outlets.access out of every outlet console', async () => {
+    store.dispatch(setSession({ ...hqLogin, permissions: ['pos.sell'] }));
+    const router = await open('/outlet/dhanmondi/pos');
+    expect(router.state.location.pathname).toBe('/forbidden');
   });
 
   it('moves a signed-in user away from the login page', async () => {

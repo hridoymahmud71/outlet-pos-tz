@@ -230,6 +230,21 @@ describe('HQ outlet detail', () => {
     );
   };
 
+  it('offers "Open store" only to people who may enter outlets from head office', async () => {
+    detailReplies();
+    signIn(hqSession(['outlets.manage', 'outlets.access']));
+    await openApp('/hq/outlets/gulshan');
+    const link = await screen.findByRole('link', { name: /Open store/ });
+    expect(link).toHaveAttribute('href', '/outlet/gulshan/pos');
+  });
+
+  it('hides "Open store" without the permission to enter outlets', async () => {
+    detailReplies();
+    await openOutlets('/hq/outlets/gulshan');
+    await screen.findByRole('heading', { name: 'Gulshan' });
+    expect(screen.queryByRole('link', { name: /Open store/ })).not.toBeInTheDocument();
+  });
+
   it('shows the outlet and its managers, and links back to the list', async () => {
     detailReplies();
     await openOutlets('/hq/outlets/gulshan?tab=managers');
