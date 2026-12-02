@@ -24,7 +24,19 @@ export const defaultReportHandlers = [
   ),
 ];
 
-export const server = setupServer(...defaultReportHandlers);
+/** GET /auth/me answers with what the session already holds, so a refresh changes nothing unless a test says so. */
+const meHandler = http.get('*/api/v1/auth/me', () =>
+  HttpResponse.json({
+    status: 200,
+    message: 'OK',
+    data: { user: store.getState().auth.user, permissions: store.getState().auth.permissions },
+  })
+);
+
+/** Handlers every test starts with: empty reports and a profile that matches the session. */
+export const defaultHandlers = [...defaultReportHandlers, meHandler];
+
+export const server = setupServer(...defaultHandlers);
 
 export const hqSession = (permissions: string[]): LoginResult => ({
   token: 'hq-token',

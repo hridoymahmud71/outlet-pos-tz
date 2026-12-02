@@ -1,5 +1,7 @@
 import { redirect } from '@tanstack/react-router';
+import { getProfile } from '@/features/auth/api';
 import { store } from '@/store';
+import { setProfile } from '@/store/authSlice';
 import { hasAny } from './permissions';
 
 /** Signed in? Otherwise go to /login and come back afterwards. */
@@ -7,6 +9,38 @@ export const requireAuth = (location: { href: string }) => {
   if (!store.getState().auth.token) {
     throw redirect({ to: '/login', search: { redirect: location.href } });
   }
+};
+
+/** The refresh of this page load: for which token, and the request still running or done. */
+let refreshing: { token: string; done: Promise<void> } | null = null;
+
+// A sign-out starts over, so the next session is refreshed too.
+store.subscribe(() => {
+  if (!store.getState().auth.token) refreshing = null;
+});
+
+/**
+ * Reads who the user is and what they may do from the server, once per page load and token.
+ * Permissions are saved in the browser at login, so without this a role change made by an admin
+ * would stay invisible until the user signs out and in again. Callers that arrive while the request
+ * is running wait for that same request (the router asks more than once), so no guard runs with
+ * the old permissions. A failure never blocks the page: the saved permissions are used and the next
+ * page load tries again, and a rejected token signs the user out through the API client.
+ */
+export const refreshProfile = (): Promise<void> => {
+  const { token } = store.getState().auth;
+  if (!token) return Promise.resolve();
+  const current = refreshing;
+  if (current && current.token === token) return current.done;
+  const done = (async () => {
+    try {
+      store.dispatch(setProfile(await getProfile()));
+    } catch {
+      refreshing = null;
+    }
+  })();
+  refreshing = { token, done };
+  return done;
 };
 
 /** Holds at least one of the codes? Otherwise /forbidden. */

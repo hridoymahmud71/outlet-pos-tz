@@ -7,6 +7,8 @@ export const PERM = {
   CATALOG_ASSIGN: 'catalog.assign',
   REPORTS_VIEW_ALL: 'reports.view_all',
   AUDIT_VIEW_ALL: 'audit.view_all',
+  /** Open any outlet's console without belonging to it. */
+  OUTLETS_ACCESS: 'outlets.access',
   OUTLET_USERS_MANAGE: 'outlet.users.manage',
   OUTLET_ROLES_MANAGE: 'outlet.roles.manage',
   POS_SELL: 'pos.sell',

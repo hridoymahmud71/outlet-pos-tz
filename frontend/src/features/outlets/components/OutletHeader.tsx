@@ -1,14 +1,18 @@
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Store } from 'lucide-react';
 import { ErrorState, LoadingState } from '@/components/common/PageStates';
 import { EntityImage } from '@/components/common/EntityImage';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { PERM } from '@/lib/permissions';
+import { useCan } from '@/store/hooks';
+import { buttonClasses } from '@/components/ui/button-styles';
 import { useOutlet } from '../hooks';
 
 /** Name, code and status of one outlet, with a way back to the list. */
 export function OutletHeader({ outletSlug }: { outletSlug: string }) {
   const outlet = useOutlet(outletSlug);
+  const can = useCan();
   usePageTitle(outlet.data?.name ?? 'Outlet');
 
   return (
@@ -24,6 +28,16 @@ export function OutletHeader({ outletSlug }: { outletSlug: string }) {
           <h2 className="page-title">{outlet.data.name}</h2>
           <StatusBadge status={outlet.data.status} />
           <span className="text-sm text-muted">Receipt code {outlet.data.code}</span>
+          {/* Only people allowed to enter outlets from head office see the way in. */}
+          {can(PERM.OUTLETS_ACCESS) && (
+            <Link
+              to="/outlet/$outletSlug/pos"
+              params={{ outletSlug }}
+              className={`${buttonClasses('outline')} ml-auto`}
+            >
+              <Store className="size-4" /> Open store
+            </Link>
+          )}
         </div>
       )}
     </div>

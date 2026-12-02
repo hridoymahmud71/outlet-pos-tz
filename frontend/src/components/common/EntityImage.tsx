@@ -14,15 +14,18 @@ interface Props {
   kind?: EntityImageKind;
   /** Size and shape, for example "size-10". Defaults to a 40px rounded square. */
   className?: string;
+  /** Hide it from screen readers: use when the name is printed right beside the picture. */
+  decorative?: boolean;
 }
 
 /** A soft tile with an icon for the kind of thing: shown when there is no picture, or it fails to load. */
-export function ImagePlaceholder({ kind = 'generic', className }: Pick<Props, 'kind' | 'className'>) {
+export function ImagePlaceholder({ kind = 'generic', className, decorative }: Pick<Props, 'kind' | 'className' | 'decorative'>) {
   const Icon = ICON[kind];
   return (
     <span
-      role="img"
-      aria-label={`No ${kind === 'generic' ? '' : kind + ' '}image`.replace('  ', ' ')}
+      role={decorative ? undefined : 'img'}
+      aria-hidden={decorative ? true : undefined}
+      aria-label={decorative ? undefined : `No ${kind === 'generic' ? '' : kind + ' '}image`.replace('  ', ' ')}
       className={cn(
         'grid size-10 shrink-0 place-items-center rounded-ui border border-border',
         'bg-gradient-to-br from-surface-2 to-surface text-muted',
@@ -35,15 +38,15 @@ export function ImagePlaceholder({ kind = 'generic', className }: Pick<Props, 'k
 }
 
 /** A picture of a product, outlet or anything else, with a placeholder for "no image yet" and "could not load". */
-export function EntityImage({ src, alt = '', kind = 'generic', className }: Props) {
+export function EntityImage({ src, alt = '', kind = 'generic', className, decorative }: Props) {
   // Remember which address failed, so a new address gets a fresh try.
   const [failed, setFailed] = useState<string | null>(null);
 
-  if (!src || failed === src) return <ImagePlaceholder kind={kind} className={className} />;
+  if (!src || failed === src) return <ImagePlaceholder kind={kind} className={className} decorative={decorative} />;
   return (
     <img
       src={src}
-      alt={alt}
+      alt={decorative ? '' : alt}
       loading="lazy"
       onError={() => setFailed(src)}
       className={cn('size-10 shrink-0 rounded-ui border border-border object-cover', className)}

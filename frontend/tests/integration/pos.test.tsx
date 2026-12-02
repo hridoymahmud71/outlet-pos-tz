@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { OutletAssignment, Sale } from '@/types/api';
-import { openApp, outletSession, server, setupTestServer, signIn } from '../helpers/app';
+import { hqSession, openApp, outletSession, server, setupTestServer, signIn } from '../helpers/app';
 
 setupTestServer();
 
@@ -89,6 +89,25 @@ describe('point of sale: products', () => {
     expect(sold).toHaveTextContent('Out of stock');
     expect(await tile('Wool Scarf')).toHaveTextContent('Clearance');
     expect(document.title).toBe('Point of sale · OutletPOS');
+  });
+
+  it('gives every card a picture placeholder that screen readers skip', async () => {
+    catalogReplies();
+    await openPos();
+    const card = await tile('Basic Tee');
+    expect(card.querySelector('svg')).not.toBeNull();
+    expect(within(card).queryByRole('img')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.pos-tile-image')).toHaveLength(4);
+  });
+
+  it('shows on the card how many of that product are in the cart', async () => {
+    catalogReplies();
+    await openPos();
+    await userEvent.click(await tile('Basic Tee'));
+    expect(await tile('Basic Tee')).toHaveTextContent('1 in cart');
+    await userEvent.click(await tile('Basic Tee'));
+    expect(await tile('Basic Tee')).toHaveTextContent('2 in cart');
+    expect(await tile('Oxford Shirt')).not.toHaveTextContent('in cart');
   });
 
   it('filters by category tab', async () => {
@@ -374,6 +393,20 @@ describe('point of sale: access', () => {
 
   it('keeps people without the sell permission out', async () => {
     signIn(outletSession(['sales.view']));
+    const router = await openApp('/outlet/gulshan/pos');
+    expect(router.state.location.pathname).toBe('/forbidden');
+  });
+
+  it('lets an HQ user in only with the permission to enter outlets', async () => {
+    catalogReplies();
+    signIn(hqSession(['pos.sell', 'outlets.access']));
+    const inside = await openApp('/outlet/gulshan/pos');
+    expect(await tile('Basic Tee')).toBeInTheDocument();
+    expect(inside.state.location.pathname).toBe('/outlet/gulshan/pos');
+  });
+
+  it('keeps an HQ user without that permission out, even with the outlet permissions', async () => {
+    signIn(hqSession(['pos.sell', 'sales.view', 'inventory.view']));
     const router = await openApp('/outlet/gulshan/pos');
     expect(router.state.location.pathname).toBe('/forbidden');
   });
