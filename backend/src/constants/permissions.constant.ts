@@ -1,6 +1,7 @@
 /**
  * Fixed permission catalog. Must match the rows seeded by
- * migrations/2026-12/02/2026-12-02-006-seed-permissions-and-super-admin.sql.
+ * migrations/2026-12/02/2026-12-02-006-seed-permissions-and-super-admin.sql
+ * and migrations/2026-12/03/2026-12-03-001-outlets-access-permission.sql.
  */
 export const PERMISSION = {
   // HQ scope
@@ -11,6 +12,8 @@ export const PERMISSION = {
   CATALOG_ASSIGN: 'catalog.assign',
   REPORTS_VIEW_ALL: 'reports.view_all',
   AUDIT_VIEW_ALL: 'audit.view_all',
+  /** Work inside any outlet without being a member (see the rule in RequirePermission). */
+  OUTLETS_ACCESS: 'outlets.access',
   // OUTLET scope
   OUTLET_USERS_MANAGE: 'outlet.users.manage',
   OUTLET_ROLES_MANAGE: 'outlet.roles.manage',
