@@ -43,11 +43,13 @@ function PosPageContent() {
   const canSell = !status || status === 'ACTIVE';
 
   return (
-    <div>
+    // On a large screen the till fills the window under the header: the products scroll on their own
+    // and the cart stays in view. On a phone it is one scrolling page.
+    <div className="flex flex-col lg:h-[calc(100dvh-8rem)]">
       <h2 className="sr-only">Point of sale</h2>
       <OutletClosedBanner status={status} />
-      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
-        <div className="min-w-0 space-y-3">
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[1fr_22rem]">
+        <div className="flex min-w-0 flex-col gap-3 lg:min-h-0">
           <PosToolbar filters={filters} onFilters={setFilters} onScan={scan} />
           <PosCatalog outletSlug={outletSlug} filters={filters} onFilters={setFilters} onAdd={cart.add} />
         </div>

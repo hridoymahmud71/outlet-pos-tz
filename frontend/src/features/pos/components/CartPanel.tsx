@@ -42,7 +42,7 @@ export function CartPanel({
   const holdFull = heldCount >= MAX_HELD;
 
   return (
-    <aside aria-label="Cart" className="card flex flex-col p-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-6rem)]">
+    <aside aria-label="Cart" className="card flex flex-col p-4 lg:min-h-0">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-base font-semibold">
           Cart{!empty && <span className="ml-2 text-sm font-normal text-muted">{cartUnits(cart)} items</span>}

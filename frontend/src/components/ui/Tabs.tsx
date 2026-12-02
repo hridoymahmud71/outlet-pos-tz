@@ -18,10 +18,12 @@ interface TabsProps {
   value: string;
   onChange: (id: string) => void;
   className?: string;
+  /** Extra classes for the panel, for example to make it scroll on its own. */
+  panelClassName?: string;
   children: ReactNode;
 }
 
-export function Tabs({ items, value, onChange, className, children }: TabsProps) {
+export function Tabs({ items, value, onChange, className, panelClassName, children }: TabsProps) {
   const base = useId();
   const tabId = (id: string) => `${base}-tab-${id}`;
   const panelId = `${base}-panel`;
@@ -69,7 +71,7 @@ export function Tabs({ items, value, onChange, className, children }: TabsProps)
           );
         })}
       </div>
-      <div id={panelId} role="tabpanel" aria-labelledby={tabId(value)} className="pt-4">
+      <div id={panelId} role="tabpanel" aria-labelledby={tabId(value)} className={cn('pt-4', panelClassName)}>
         {children}
       </div>
     </div>
