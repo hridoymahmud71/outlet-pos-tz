@@ -4,6 +4,7 @@ export interface Toast {
   id: number;
   kind: 'success' | 'error';
   message: string;
+  duration: number;
 }
 
 let toasts: Toast[] = [];
@@ -18,9 +19,10 @@ const remove = (id: number) => {
 
 const add = (kind: Toast['kind'], message: string) => {
   const id = nextId++;
-  toasts = [...toasts, { id, kind, message }];
+  const duration = kind === 'error' ? 6000 : 3500;
+  toasts = [...toasts, { id, kind, message, duration }];
   emit();
-  setTimeout(() => remove(id), kind === 'error' ? 6000 : 3500);
+  setTimeout(() => remove(id), duration);
 };
 
 export const toast = {

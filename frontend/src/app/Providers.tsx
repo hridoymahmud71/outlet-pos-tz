@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'framer-motion';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 import { queryClient } from '@/lib/queryClient';
@@ -26,7 +27,8 @@ export function Providers({ children }: { children: ReactNode }) {
       <PersistGate loading={null} persistor={persistor}>
         <QueryClientProvider client={queryClient}>
           <ThemeSync />
-          {children}
+          {/* Honour the system setting for reduced motion. */}
+          <MotionConfig reducedMotion="user">{children}</MotionConfig>
         </QueryClientProvider>
       </PersistGate>
     </Provider>

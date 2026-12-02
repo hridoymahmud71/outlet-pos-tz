@@ -6,7 +6,7 @@ import { PRODUCT_STATUS_HELP, PRODUCT_STATUS_LABEL, PRODUCT_TRANSITIONS } from '
 import { toast } from '@/lib/toast';
 import type { Product, ProductStatus } from '@/types/api';
 import { Button } from '@/components/ui/Button';
-import { Dialog } from '@/components/ui/Dialog';
+import { Modal } from '@/components/ui/Modal';
 
 interface Props {
   product: Product | null;
@@ -15,9 +15,9 @@ interface Props {
 
 export function ChangeStatusDialog({ product, onClose }: Props) {
   return (
-    <Dialog open={!!product} title={product ? `Change status of ${product.name}` : ''} onClose={onClose}>
+    <Modal isOpen={!!product} title={product ? `Change status of ${product.name}` : ''} onClose={onClose}>
       {product && <StatusForm product={product} onClose={onClose} />}
-    </Dialog>
+    </Modal>
   );
 }
 
@@ -60,11 +60,11 @@ function StatusForm({ product, onClose }: { product: Product; onClose: () => voi
         ))}
       </fieldset>
       <div className="flex justify-end gap-2 pt-2">
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
         <Button
-          variant={next === 'DISCONTINUED' ? 'danger' : 'primary'}
+          variant={next === 'DISCONTINUED' ? 'destructive' : 'default'}
           disabled={!next}
           loading={change.isPending}
           onClick={() => next && change.mutate(next)}

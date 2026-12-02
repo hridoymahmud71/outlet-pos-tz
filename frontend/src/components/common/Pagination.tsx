@@ -15,10 +15,10 @@ export function Pagination({ meta, onPage }: Props) {
         {totalItems} {totalItems === 1 ? 'item' : 'items'} · page {currentPage} of {totalPages}
       </span>
       <div className="flex gap-2">
-        <Button variant="secondary" disabled={currentPage <= 1} onClick={() => onPage(currentPage - 1)}>
+        <Button variant="outline" disabled={currentPage <= 1} onClick={() => onPage(currentPage - 1)}>
           <ChevronLeft className="size-4" /> Previous
         </Button>
-        <Button variant="secondary" disabled={currentPage >= totalPages} onClick={() => onPage(currentPage + 1)}>
+        <Button variant="outline" disabled={currentPage >= totalPages} onClick={() => onPage(currentPage + 1)}>
           Next <ChevronRight className="size-4" />
         </Button>
       </div>
