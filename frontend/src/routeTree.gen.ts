@@ -18,6 +18,7 @@ import { Route as AuthedOutletOutletSlugRouteRouteImport } from './routes/_authe
 import { Route as AuthedHqDashboardIndexRouteImport } from './routes/_authed/hq/dashboard/index'
 import { Route as AuthedHqOutletsIndexRouteImport } from './routes/_authed/hq/outlets/index'
 import { Route as AuthedHqProductsIndexRouteImport } from './routes/_authed/hq/products/index'
+import { Route as AuthedHqRolesIndexRouteImport } from './routes/_authed/hq/roles/index'
 import { Route as AuthedHqUsersIndexRouteImport } from './routes/_authed/hq/users/index'
 import { Route as AuthedHqOutletsOutletSlugIndexRouteImport } from './routes/_authed/hq/outlets/$outletSlug/index'
 import { Route as AuthedHqProductsProductSlugIndexRouteImport } from './routes/_authed/hq/products/$productSlug/index'
@@ -69,6 +70,11 @@ const AuthedHqProductsIndexRoute = AuthedHqProductsIndexRouteImport.update({
   path: '/products/',
   getParentRoute: () => AuthedHqRouteRoute,
 } as any)
+const AuthedHqRolesIndexRoute = AuthedHqRolesIndexRouteImport.update({
+  id: '/roles/',
+  path: '/roles/',
+  getParentRoute: () => AuthedHqRouteRoute,
+} as any)
 const AuthedHqUsersIndexRoute = AuthedHqUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/hq/dashboard/': typeof AuthedHqDashboardIndexRoute
   '/hq/outlets/': typeof AuthedHqOutletsIndexRoute
   '/hq/products/': typeof AuthedHqProductsIndexRoute
+  '/hq/roles/': typeof AuthedHqRolesIndexRoute
   '/hq/users/': typeof AuthedHqUsersIndexRoute
   '/hq/outlets/$outletSlug/': typeof AuthedHqOutletsOutletSlugIndexRoute
   '/hq/products/$productSlug/': typeof AuthedHqProductsProductSlugIndexRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/hq/dashboard': typeof AuthedHqDashboardIndexRoute
   '/hq/outlets': typeof AuthedHqOutletsIndexRoute
   '/hq/products': typeof AuthedHqProductsIndexRoute
+  '/hq/roles': typeof AuthedHqRolesIndexRoute
   '/hq/users': typeof AuthedHqUsersIndexRoute
   '/hq/outlets/$outletSlug': typeof AuthedHqOutletsOutletSlugIndexRoute
   '/hq/products/$productSlug': typeof AuthedHqProductsProductSlugIndexRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/_authed/hq/dashboard/': typeof AuthedHqDashboardIndexRoute
   '/_authed/hq/outlets/': typeof AuthedHqOutletsIndexRoute
   '/_authed/hq/products/': typeof AuthedHqProductsIndexRoute
+  '/_authed/hq/roles/': typeof AuthedHqRolesIndexRoute
   '/_authed/hq/users/': typeof AuthedHqUsersIndexRoute
   '/_authed/hq/outlets/$outletSlug/': typeof AuthedHqOutletsOutletSlugIndexRoute
   '/_authed/hq/products/$productSlug/': typeof AuthedHqProductsProductSlugIndexRoute
@@ -157,6 +166,7 @@ export interface FileRouteTypes {
     | '/hq/dashboard/'
     | '/hq/outlets/'
     | '/hq/products/'
+    | '/hq/roles/'
     | '/hq/users/'
     | '/hq/outlets/$outletSlug/'
     | '/hq/products/$productSlug/'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
     | '/hq/dashboard'
     | '/hq/outlets'
     | '/hq/products'
+    | '/hq/roles'
     | '/hq/users'
     | '/hq/outlets/$outletSlug'
     | '/hq/products/$productSlug'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/_authed/hq/dashboard/'
     | '/_authed/hq/outlets/'
     | '/_authed/hq/products/'
+    | '/_authed/hq/roles/'
     | '/_authed/hq/users/'
     | '/_authed/hq/outlets/$outletSlug/'
     | '/_authed/hq/products/$productSlug/'
@@ -267,6 +279,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedHqProductsIndexRouteImport
       parentRoute: typeof AuthedHqRouteRoute
     }
+    '/_authed/hq/roles/': {
+      id: '/_authed/hq/roles/'
+      path: '/roles'
+      fullPath: '/hq/roles/'
+      preLoaderRoute: typeof AuthedHqRolesIndexRouteImport
+      parentRoute: typeof AuthedHqRouteRoute
+    }
     '/_authed/hq/users/': {
       id: '/_authed/hq/users/'
       path: '/users'
@@ -309,6 +328,7 @@ interface AuthedHqRouteRouteChildren {
   AuthedHqDashboardIndexRoute: typeof AuthedHqDashboardIndexRoute
   AuthedHqOutletsIndexRoute: typeof AuthedHqOutletsIndexRoute
   AuthedHqProductsIndexRoute: typeof AuthedHqProductsIndexRoute
+  AuthedHqRolesIndexRoute: typeof AuthedHqRolesIndexRoute
   AuthedHqUsersIndexRoute: typeof AuthedHqUsersIndexRoute
   AuthedHqOutletsOutletSlugIndexRoute: typeof AuthedHqOutletsOutletSlugIndexRoute
   AuthedHqProductsProductSlugIndexRoute: typeof AuthedHqProductsProductSlugIndexRoute
@@ -319,6 +339,7 @@ const AuthedHqRouteRouteChildren: AuthedHqRouteRouteChildren = {
   AuthedHqDashboardIndexRoute: AuthedHqDashboardIndexRoute,
   AuthedHqOutletsIndexRoute: AuthedHqOutletsIndexRoute,
   AuthedHqProductsIndexRoute: AuthedHqProductsIndexRoute,
+  AuthedHqRolesIndexRoute: AuthedHqRolesIndexRoute,
   AuthedHqUsersIndexRoute: AuthedHqUsersIndexRoute,
   AuthedHqOutletsOutletSlugIndexRoute: AuthedHqOutletsOutletSlugIndexRoute,
   AuthedHqProductsProductSlugIndexRoute: AuthedHqProductsProductSlugIndexRoute,
