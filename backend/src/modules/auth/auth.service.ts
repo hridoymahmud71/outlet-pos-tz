@@ -1,11 +1,28 @@
 import createError from 'http-errors';
 import { Transaction } from 'sequelize';
+import { MemoryCache } from '../../cache/cache.service';
 import { OUTLET_STATUS } from '../../constants/status.constant';
 import { AuthContext } from '../../types/express';
 import { hashToken, signToken, verifyToken } from '../../utils/jwt.utils';
 import { comparePassword, hashPassword } from '../../utils/password.utils';
 import { authRepository } from './auth.repository';
 import { LoginInput } from './auth.validation';
+
+/**
+ * Permissions of a user, kept for a short time so each request does not query the
+ * database. Own cache instance, so report entries can never push permissions out.
+ * Only the request check uses it: rules such as no-escalation always read the database.
+ */
+const PERMISSION_TTL_SECONDS = 60;
+const permissionCache = new MemoryCache(5000);
+// Bumped on every clear. A load that started before a clear must not store its answer.
+let permissionGeneration = 0;
+
+/** Called when roles, role permissions or a user's roles change. */
+export const clearPermissionCache = () => {
+  permissionGeneration += 1;
+  permissionCache.clear();
+};
 
 // Compared against when the user does not exist, so response time never reveals valid logins.
 let dummyHash: Promise<string> | undefined;
@@ -112,9 +129,21 @@ class AuthService {
         email: user.email,
         outlet_status: outlet?.status ?? null,
       },
-      permissions: new Set(await authRepository.getPermissionCodes(user.id)),
+      permissions: new Set(await this.cachedPermissionCodes(user.id)),
       token_id: record.id,
     };
+  }
+
+  private async cachedPermissionCodes(userId: number) {
+    const key = `user:${userId}`;
+    const hit = permissionCache.get<string[]>(key);
+    if (hit) return hit;
+    const generation = permissionGeneration;
+    const codes = await authRepository.getPermissionCodes(userId);
+    if (generation === permissionGeneration) {
+      permissionCache.set(key, codes, PERMISSION_TTL_SECONDS);
+    }
+    return codes;
   }
 }
 
