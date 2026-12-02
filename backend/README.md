@@ -82,6 +82,7 @@ npm run admin:create -- --name "Jane Doe" --email jane@example.com --username ja
 ```powershell
 npm run seed:demo              # refuses if outlets already exist
 npm run seed:demo -- --reset   # wipes business data first (keeps permissions + Super Admin role)
+npm run seed:demo-audit        # optional: audit lines for the existing demo data (refuses if the log has lines; --force)
 npm run seed:demo-sales        # optional: ~2 weeks of sales through the real sale code (refuses if sales exist; --force, --days N)
 ```
 `--reset` is blocked when `NODE_ENV=production`.
@@ -141,6 +142,7 @@ npm run test:watch  # re-run on change
 | `npm run admin:create` | create a Super Admin HQ user |
 | `npm run seed:demo` | load demo data |
 | `npm run seed:demo-sales` | add demo sales and voids over the past days (needs `seed:demo`) |
+| `npm run seed:demo-audit` | write audit lines for the demo data already in the database |
 | `npm run reports:rebuild -- --from 2026-01-01 [--to ...] [--outlet slug]` | rebuild the daily sales summary (the reports read model) from the sales table |
 
 ## Structure
