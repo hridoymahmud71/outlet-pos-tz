@@ -1,12 +1,13 @@
 # OutletPOS — Frontend
 
-React + TypeScript app built with Vite. Currently a boilerplate page that checks the API and database health.
+React + TypeScript app built with Vite. One app with two consoles (HQ and Outlet) behind a single login. Done so far: setup, theming, login, permission-based route guards and console shells; the pages come milestone by milestone.
 
 ```powershell
 npm install
 npm run dev     # http://localhost:5173, proxies /api to VITE_API_PROXY_TARGET (default http://localhost:4000)
 npm run build   # type-check + production build to dist/
 npm run lint
+npm test        # Vitest + Testing Library + MSW
 ```
 
 Environment variables (see `.env.example`):

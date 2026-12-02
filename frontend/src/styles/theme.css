@@ -1,0 +1,98 @@
+/* Semantic tokens. Components use bg-primary, text-muted, h-control and so on,
+   never raw colours. Each console (and dark mode) only swaps the values below. */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-foreground: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-ring: var(--primary);
+  --spacing-control: var(--control-h);
+  --radius-ui: var(--radius);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* Neutral theme: login page and anything outside a console. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --fg: #16181d;
+  --muted: #5d6572;
+  --border: #dde1e8;
+  --primary: #334155;
+  --primary-hover: #1e293b;
+  --primary-fg: #ffffff;
+  --accent: #64748b;
+  --danger: #c0392b;
+  --success: #1e8e5a;
+  --warning: #b7791f;
+  --control-h: 2.5rem;
+  --radius: 0.5rem;
+}
+:root.dark {
+  --bg: #0f1115;
+  --surface: #171a21;
+  --surface-2: #1f232c;
+  --fg: #e8eaee;
+  --muted: #9aa3b2;
+  --border: #3a4150;
+  --primary: #94a3b8;
+  --primary-hover: #cbd5e1;
+  --primary-fg: #0f1115;
+  --accent: #64748b;
+  --danger: #ef6a5b;
+  --success: #3fbf86;
+  --warning: #e0a94a;
+}
+
+/* HQ console: dense, slate and indigo. */
+[data-console='hq'] {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-fg: #ffffff;
+  --accent: #6366f1;
+  --control-h: 2.25rem;
+  --radius: 0.375rem;
+}
+.dark [data-console='hq'] {
+  --primary: #818cf8;
+  --primary-hover: #a5b4fc;
+  --primary-fg: #0f1115;
+}
+
+/* Outlet console: warm, bigger touch targets. */
+[data-console='outlet'] {
+  --primary: #059669;
+  --primary-hover: #047857;
+  --primary-fg: #ffffff;
+  --accent: #d97706;
+  --control-h: 3rem;
+  --radius: 0.75rem;
+}
+.dark [data-console='outlet'] {
+  --primary: #34d399;
+  --primary-hover: #6ee7b7;
+  --primary-fg: #0f1115;
+  --accent: #fbbf24;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+body {
+  @apply bg-background text-foreground font-sans antialiased;
+}
