@@ -40,6 +40,9 @@
   --warning: #b7791f;
   --control-h: 2.5rem;
   --radius: 0.5rem;
+  /* Brand panel on the login page: the same in light and dark mode (HQ scale 900 to 600). */
+  --brand-from: #312e81;
+  --brand-to: #4d4ab2;
 }
 :root.dark {
   --bg: #0f1115;

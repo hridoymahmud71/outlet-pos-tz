@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Package, Plus } from 'lucide-react';
 import { z } from 'zod';
 import { listProducts } from '@/api/products';
 import { useDebouncedField } from '@/hooks/useDebouncedField';
@@ -30,7 +30,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/_authed/hq/products/')({
   validateSearch: (search) => searchSchema.parse(search),
-  staticData: { permission: PERM.CATALOG_MANAGE, nav: { label: 'Products', order: 2 } },
+  staticData: { permission: PERM.CATALOG_MANAGE, nav: { label: 'Products', order: 2, icon: Package } },
   beforeLoad: () => requirePermission(PERM.CATALOG_MANAGE),
   component: ProductsPage,
 });

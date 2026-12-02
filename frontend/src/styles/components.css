@@ -27,23 +27,38 @@
 /* Console shell: top bar, sidebar (a drawer on phones), main area. */
 @layer components {
   .shell-header {
-    @apply sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-surface px-3;
+    @apply sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-surface/85 px-3 backdrop-blur md:px-5;
   }
   .shell-sidebar {
-    @apply fixed inset-y-0 left-0 z-40 w-64 -translate-x-full border-r border-border bg-surface;
-    @apply transition-transform md:top-14 md:z-10 md:translate-x-0;
-  }
-  .shell-sidebar-open {
-    @apply translate-x-0;
+    @apply fixed inset-y-0 left-0 top-16 z-20 hidden w-64 border-r border-border bg-surface md:block;
   }
   .shell-link {
-    @apply flex h-control items-center rounded-ui px-3 text-sm font-medium text-muted hover:bg-surface-2 hover:text-foreground;
+    @apply flex h-control items-center gap-3 rounded-ui px-3 text-sm font-medium text-muted;
+    @apply transition-colors hover:bg-surface-2 hover:text-foreground;
   }
   .shell-link-active {
-    @apply bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground;
+    @apply bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground;
   }
   .shell-main {
-    @apply p-4 md:ml-64 md:p-6;
+    @apply mx-auto max-w-7xl p-4 md:ml-64 md:p-8;
+  }
+  .login-brand {
+    @apply relative hidden flex-col justify-between overflow-hidden p-10 text-white md:flex;
+    @apply bg-linear-to-br from-(--brand-from) to-(--brand-to);
+  }
+  .login-brand::before,
+  .login-brand::after {
+    content: '';
+    @apply absolute rounded-full bg-white/10;
+  }
+  .login-brand::before {
+    @apply -right-24 -top-24 size-96;
+  }
+  .login-brand::after {
+    @apply -bottom-32 -left-20 size-80;
+  }
+  .stat-card {
+    @apply rounded-ui border border-border bg-surface p-5 shadow-sm;
   }
 }
 
