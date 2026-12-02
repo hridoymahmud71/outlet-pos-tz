@@ -104,3 +104,10 @@ export interface Role {
   permissions: string[];
   user_count: number;
 }
+
+/** One entry of the fixed permission catalog. */
+export interface PermissionInfo {
+  code: string;
+  scope: 'HQ' | 'OUTLET';
+  description: string;
+}
