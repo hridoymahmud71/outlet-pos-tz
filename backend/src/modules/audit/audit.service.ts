@@ -1,4 +1,5 @@
 import { Outlet } from '../../models';
+import { endOfBusinessDay, startOfBusinessDay } from '../../utils/date.utils';
 import { buildPaginationMeta, toPageParams } from '../../utils/pagination.utils';
 import { outletsService } from '../outlets/outlets.service';
 import { auditRepository } from './audit.repository';
@@ -20,14 +21,9 @@ export const toAuditView = (row: AuditRow) => ({
   created_at: row.created_at,
 });
 
-const startOfDay = (day?: string) =>
-  day ? new Date(`${day}T00:00:00.000Z`) : undefined;
-const startOfNextDay = (day?: string) => {
-  if (!day) return undefined;
-  const end = new Date(`${day}T00:00:00.000Z`);
-  end.setUTCDate(end.getUTCDate() + 1);
-  return end;
-};
+// Days are business days (BUSINESS_TZ), the same as the reports and the sales list.
+const startOfDay = (day?: string) => (day ? startOfBusinessDay(day) : undefined);
+const startOfNextDay = (day?: string) => (day ? endOfBusinessDay(day) : undefined);
 
 class AuditService {
   private async run(query: ListAuditQuery, outletId?: number | null) {
