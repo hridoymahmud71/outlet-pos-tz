@@ -111,3 +111,15 @@ export interface PermissionInfo {
   scope: 'HQ' | 'OUTLET';
   description: string;
 }
+
+/** One line of the audit trail. */
+export interface AuditEntry {
+  event_id: string;
+  event_type: string;
+  actor: { username: string; name: string } | null;
+  outlet: { slug: string; name: string } | null;
+  entity_type: string;
+  entity_id: string | null;
+  payload: Record<string, unknown> | null;
+  created_at: string;
+}
