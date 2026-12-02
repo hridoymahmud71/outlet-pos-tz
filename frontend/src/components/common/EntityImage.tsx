@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ImageIcon, Shirt, Store } from 'lucide-react';
+import { ImageIcon, Shirt, Store, User } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
-export type EntityImageKind = 'product' | 'outlet' | 'generic';
+export type EntityImageKind = 'product' | 'outlet' | 'user' | 'generic';
 
-const ICON = { product: Shirt, outlet: Store, generic: ImageIcon } as const;
+const ICON = { product: Shirt, outlet: Store, user: User, generic: ImageIcon } as const;
 
 interface Props {
   /** The image address. Missing or broken images show the placeholder instead. */
