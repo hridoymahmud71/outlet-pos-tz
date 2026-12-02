@@ -1,4 +1,5 @@
 import createError from 'http-errors';
+import { Transaction } from 'sequelize';
 import { OUTLET_STATUS } from '../../constants/status.constant';
 import { AuthContext } from '../../types/express';
 import { hashToken, signToken, verifyToken } from '../../utils/jwt.utils';
@@ -33,6 +34,16 @@ class AuthService {
     await authRepository.touchLastLogin(user.id);
 
     return { token, expires_at: expiresAt, ...(await this.profile(user.id)) };
+  }
+
+  /** Permission codes of one user (used by other modules to apply the no-escalation rule). */
+  getPermissionCodes(userId: number) {
+    return authRepository.getPermissionCodes(userId);
+  }
+
+  /** Ends every session of the given users (deactivation, password reset, outlet closed). */
+  revokeSessions(userIds: number[], transaction?: Transaction) {
+    return authRepository.deleteTokensForUsers(userIds, transaction);
   }
 
   async logout(tokenId: string) {

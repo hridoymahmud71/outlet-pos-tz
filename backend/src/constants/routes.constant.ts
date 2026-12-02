@@ -19,6 +19,14 @@ export const ROUTES = {
     OUTLET: '/outlets/:outletSlug/roles',
     OUTLET_ONE: '/outlets/:outletSlug/roles/:roleSlug',
   },
+  USERS: {
+    HQ: '/hq/users',
+    HQ_ONE: '/hq/users/:username',
+    HQ_ROLES: '/hq/users/:username/roles',
+    OUTLET: '/outlets/:outletSlug/users',
+    OUTLET_ONE: '/outlets/:outletSlug/users/:username',
+    OUTLET_ROLES: '/outlets/:outletSlug/users/:username/roles',
+  },
   AUTH: {
     LOGIN: '/auth/login',
     LOGOUT: '/auth/logout',
