@@ -18,7 +18,8 @@ import { parseArgs } from './cli.utils';
  *
  * Needs `npm run seed:demo` first. Sales are dated over the past days (oldest first, so receipt
  * numbers follow the dates), and the daily report table is rebuilt at the end. Event listeners are
- * not registered here, so no audit lines are written for these sales. Same run, same data: the
+ * not registered here, so no audit lines are written for these sales: run `npm run seed:demo-audit`
+ * afterwards to fill the audit log. Same run, same data: the
  * random numbers come from a fixed seed. Demo and development databases only.
  */
 
