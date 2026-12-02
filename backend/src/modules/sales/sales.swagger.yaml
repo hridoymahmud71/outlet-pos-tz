@@ -82,6 +82,10 @@ paths:
         - $ref: '#/components/parameters/OutletSlug'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Limit'
+        - name: search
+          in: query
+          description: A receipt code or part of one (GUL-000042, 000042), or a receipt number
+          schema: { type: string }
         - name: status
           in: query
           schema: { type: string, enum: [COMPLETED, VOIDED] }

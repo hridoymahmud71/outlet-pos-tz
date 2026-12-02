@@ -432,6 +432,35 @@ describe('sales', () => {
     });
   });
 
+  describe('search', () => {
+    it('finds a receipt by its code, part of it, or its number, and treats % and _ literally', async () => {
+      const ctx = await createOutletWithManager(admin.token);
+      const p = await newProduct(20, { outletCtx: ctx });
+      const opts = { outletSlug: ctx.outlet.slug, token: ctx.manager.token };
+      const made = [];
+      for (let i = 0; i < 3; i += 1) {
+        made.push((await sell([{ product_slug: p.slug, quantity: 1 }], opts).expect(201)).body.data);
+      }
+      const find = async (search: string) =>
+        (
+          await api()
+            .get(`/api/v1/outlets/${ctx.outlet.slug}/sales`)
+            .query({ search })
+            .set(bearer(ctx.manager.token))
+            .expect(200)
+        ).body.data.map((s: { receipt_no: number }) => s.receipt_no);
+
+      expect(await find(made[1].receipt_code)).toEqual([2]);
+      expect(await find(made[1].receipt_code.toLowerCase())).toEqual([2]);
+      expect(await find('000003')).toEqual([3]);
+      expect(await find('1')).toContain(1); // the number 1 (and any code that contains a 1)
+      expect(await find('ZZZ-999')).toEqual([]);
+      expect(await find('%')).toEqual([]); // not a wildcard
+      expect(await find('_')).toEqual([]);
+      expect(await find('')).toEqual([3, 2, 1]);
+    });
+  });
+
   describe('POST /outlets/:outletSlug/sales/:receiptNo/void', () => {
     const voidSale = (receiptNo: number, reason = 'Customer changed their mind', token = manager.token) =>
       api()

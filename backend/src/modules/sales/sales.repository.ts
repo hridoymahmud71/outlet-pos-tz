@@ -129,12 +129,19 @@ class SalesRepository {
 
   list(
     outletId: number,
-    filter: { status?: string; paymentMethod?: string; from?: string; to?: string },
+    filter: { status?: string; paymentMethod?: string; from?: string; to?: string; search?: string },
     { limit, offset }: PageParams
   ) {
     const where: WhereOptions = { outlet_id: outletId };
     if (filter.status) Object.assign(where, { status: filter.status });
     if (filter.paymentMethod) Object.assign(where, { payment_method: filter.paymentMethod });
+    if (filter.search) {
+      // A receipt code (or part of it), or a receipt number. % and _ in what was typed are literal.
+      const term = filter.search.trim().replace(/[\\%_]/g, '\\$&');
+      const matches: WhereOptions[] = [{ receipt_code: { [Op.iLike]: `%${term}%` } }];
+      if (/^\d{1,9}$/.test(filter.search.trim())) matches.push({ receipt_no: Number(filter.search.trim()) });
+      Object.assign(where, { [Op.or]: matches });
+    }
     const range: Record<symbol, Date> = {};
     if (filter.from) range[Op.gte] = new Date(`${filter.from}T00:00:00.000Z`);
     if (filter.to) {
