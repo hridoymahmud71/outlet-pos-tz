@@ -12,6 +12,13 @@ export const ROUTES = {
     BASE: '/outlets',
     ONE: '/outlets/:outletSlug',
   },
+  PERMISSIONS: '/permissions',
+  ROLES: {
+    HQ: '/hq/roles',
+    HQ_ONE: '/hq/roles/:roleSlug',
+    OUTLET: '/outlets/:outletSlug/roles',
+    OUTLET_ONE: '/outlets/:outletSlug/roles/:roleSlug',
+  },
   AUTH: {
     LOGIN: '/auth/login',
     LOGOUT: '/auth/logout',
