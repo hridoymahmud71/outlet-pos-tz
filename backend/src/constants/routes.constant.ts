@@ -15,6 +15,11 @@ export const ROUTES = {
     MANAGERS: '/outlets/:outletSlug/managers',
     MANAGER: '/outlets/:outletSlug/managers/:username',
   },
+  PRODUCTS: {
+    BASE: '/products',
+    ONE: '/products/:productSlug',
+    STATUS: '/products/:productSlug/status',
+  },
   PERMISSIONS: '/permissions',
   ROLES: {
     HQ: '/hq/roles',
