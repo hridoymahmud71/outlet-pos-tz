@@ -6,7 +6,8 @@ paths:
       description: >
         Needs `outlets.manage`. In one transaction creates the outlet (slug generated from
         the name), its receipt counter and its system Outlet Manager role. Appoint the
-        first manager next with POST /outlets/{outletSlug}/managers.
+        first manager next with POST /outlets/{outletSlug}/managers. The name and the code must
+        both be unused (409 otherwise); names are compared ignoring upper/lower case.
       security:
         - bearerAuth: []
       requestBody:
@@ -90,7 +91,9 @@ paths:
     patch:
       tags: [Outlets]
       summary: Rename an outlet
-      description: Needs `outlets.manage`. The slug never changes, so existing URLs keep working.
+      description: >
+        Needs `outlets.manage`. The slug never changes, so existing URLs keep working.
+        Names are unique ignoring upper/lower case (409 otherwise).
       security:
         - bearerAuth: []
       parameters:

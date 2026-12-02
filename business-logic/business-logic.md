@@ -58,7 +58,7 @@ Outlets are **never deleted**; they move through a lifecycle so history stays in
 | `CLOSED` | permanently shut (final) | **no**; all sessions are ended | no |
 
 Allowed moves: `UPCOMING → ACTIVE | CLOSED`, `ACTIVE ⇄ TEMPORARILY_CLOSED`, `ACTIVE | TEMPORARILY_CLOSED → CLOSED`.
-Each outlet has a unique **code** (e.g. `GUL`) used as its receipt prefix, and a **slug** (e.g. `gulshan`) used in links.
+Each outlet has a unique **name** (ignoring upper/lower case), a unique **code** (e.g. `GUL`) used as its receipt prefix, and a **slug** (e.g. `gulshan`) used in links. The slug is made from the name when the outlet is created and never changes, even if the outlet is renamed.
 
 ## 5. Catalog & pricing
 - **HQ owns the master catalog.** Each product has a name, SKU, optional barcode, category and **base price**.
