@@ -1,6 +1,7 @@
 import { Op, QueryTypes, Transaction, WhereOptions } from 'sequelize';
 import { sequelize } from '../../config/database.config';
 import { Product, Sale, SaleItem, User } from '../../models';
+import { endOfBusinessDay, startOfBusinessDay } from '../../utils/date.utils';
 import { PageParams } from '../../utils/pagination.utils';
 
 export interface SellableLine {
@@ -143,12 +144,9 @@ class SalesRepository {
       Object.assign(where, { [Op.or]: matches });
     }
     const range: Record<symbol, Date> = {};
-    if (filter.from) range[Op.gte] = new Date(`${filter.from}T00:00:00.000Z`);
-    if (filter.to) {
-      const end = new Date(`${filter.to}T00:00:00.000Z`);
-      end.setUTCDate(end.getUTCDate() + 1);
-      range[Op.lt] = end;
-    }
+    // Days are business days (BUSINESS_TZ), the same as the table shows and the reports use.
+    if (filter.from) range[Op.gte] = startOfBusinessDay(filter.from);
+    if (filter.to) range[Op.lt] = endOfBusinessDay(filter.to);
     if (filter.from || filter.to) Object.assign(where, { created_at: range });
     return Sale.findAndCountAll({
       where,

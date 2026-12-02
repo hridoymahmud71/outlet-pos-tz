@@ -18,7 +18,7 @@ export const listAuditQuerySchema = paginationQuerySchema
   outlet: yup.string().matches(SLUG_PATTERN).max(80).optional(),
   /** HQ list only: yes = only head-office events (no outlet). Not together with `outlet`. */
   hq: yup.string().oneOf(['yes']).optional(),
-  /** Inclusive days, UTC. */
+  /** Inclusive business days (BUSINESS_TZ). */
   from: day.optional(),
   to: day.optional(),
   })

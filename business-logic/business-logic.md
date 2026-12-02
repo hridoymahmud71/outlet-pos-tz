@@ -113,7 +113,7 @@ Allowed moves: `UPCOMING → ACTIVE | DISCONTINUED`, `ACTIVE ⇄ INACTIVE`, `ACT
 - **Revenue by outlet** for a date range: completed sales only. Outlets with no sales show 0.
 - **Top 5 selling products per outlet**, ranked by units sold; revenue breaks ties.
 - **Outlet summary:** a manager sees the same figures for their own outlet.
-- **Business day** follows the company's time zone, not UTC.
+- **Business day** follows the company's time zone, not UTC. This holds everywhere a day is used: the reports, and the `from`/`to` day filters of the sales list and the audit log (a sale at 00:17 on 3 Dec in Dhaka is on 3 Dec).
 - Reports may lag a sale by **milliseconds**; receipts and the sales list are always exact.
 - Dashboards can be refreshed on demand for fully up-to-date numbers.
 

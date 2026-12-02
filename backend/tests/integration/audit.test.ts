@@ -3,6 +3,7 @@ import { sequelize } from '../../src/config/database.config';
 import { eventBus } from '../../src/events/eventBus';
 import { EVENT } from '../../src/events/eventTypes';
 import { AuditLog } from '../../src/models';
+import { startOfBusinessDay, today as businessToday } from '../../src/utils/date.utils';
 import { api } from '../helpers/http';
 import {
   bearer,
@@ -210,6 +211,25 @@ describe('events and audit log', () => {
     expect(entries.map((e) => e.event_type)).toContain(EVENT.PRODUCT_CREATED);
   });
 
+  it('filters by the business day, the day the page shows, not the UTC day', async () => {
+    const entityId = `day-${uid()}`;
+    // One hour after the business day 2026-03-11 begins: before 06:00 in Dhaka, still 10 Mar in UTC.
+    const at = new Date(startOfBusinessDay('2026-03-11').getTime() + 3600000);
+    await AuditLog.create({
+      event_id: randomUUID(),
+      event_type: EVENT.PRODUCT_UPDATED,
+      actor_user_id: null,
+      outlet_id: null,
+      entity_type: 'product',
+      entity_id: entityId,
+      payload: {},
+      created_at: at,
+    } as never);
+    expect(await auditFor({ entity_id: entityId, from: '2026-03-11', to: '2026-03-11' })).toHaveLength(1);
+    expect(await auditFor({ entity_id: entityId, from: '2026-03-10', to: '2026-03-10' })).toHaveLength(0);
+    expect(await auditFor({ entity_id: entityId, from: '2026-03-12', to: '2026-03-12' })).toHaveLength(0);
+  });
+
   it('stores a re-delivered event once', async () => {
     const event = eventBus.publish({
       type: EVENT.PRODUCT_UPDATED,
@@ -223,7 +243,8 @@ describe('events and audit log', () => {
 
   describe('GET /audit-logs', () => {
     it('filters by event type, outlet and day, and paginates', async () => {
-      const today = new Date().toISOString().slice(0, 10);
+      // Today as the business day, which is also what the filter counts (the UTC day can be a day behind).
+      const today = businessToday();
       const res = await auditFor({
         event_type: EVENT.OUTLET_PRODUCT_ASSIGNED,
         outlet: outlet.slug,
