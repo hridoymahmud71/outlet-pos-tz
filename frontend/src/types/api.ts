@@ -187,3 +187,17 @@ export interface Sale {
   void_reason: string | null;
   items?: SaleItem[];
 }
+
+/** The stock of one product at one outlet. */
+export interface StockItem {
+  product_slug: string;
+  sku: string;
+  name: string;
+  category: string;
+  product_status: ProductStatus;
+  quantity: number;
+  low_stock_threshold: number;
+  /** At or below the threshold. */
+  low_stock: boolean;
+  updated_at: string;
+}
