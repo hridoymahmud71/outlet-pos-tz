@@ -1,0 +1,86 @@
+# Render blueprint: the API and the web app from this one repo (Render > New > Blueprint > pick the repo).
+# The database is Neon (free Postgres), created by hand; Render's own free Postgres expires after ~30 days.
+# Every value marked "sync: false" is asked for in the dashboard on first deploy and never stored in git.
+# Step by step: docs/deploy.md
+
+services:
+  # ---- API: the backend image, run from the backend/ folder of the monorepo
+  - type: web
+    name: outletpos-api
+    runtime: docker
+    plan: free
+    branch: main
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    # The free plan has no pre-deploy step, so migrations run right before the server starts.
+    # They are idempotent: only pending ones are applied, each in its own transaction.
+    dockerCommand: sh -c "node dist/scripts/runMigrations.js up && node dist/server.js"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Neon: copy these from the connection details of the project.
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      # Neon free allows few connections; a small pool is plenty for one instance.
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 12h
+      - key: BUSINESS_TZ
+        value: Asia/Dhaka
+      # The static site below proxies /api, so browsers stay on one origin. Still set to its public URL.
+      - key: ALLOWED_ORIGINS
+        sync: false
+      # Proxy hops in front of the API (the static site's rewrite + Render's own). Check on the live site:
+      # login attempts must be counted per visitor, not for everyone together. See docs/deploy.md.
+      - key: TRUST_PROXY
+        value: "2"
+
+  # ---- Web app: the static build of frontend/
+  - type: web
+    name: outletpos-web
+    runtime: static
+    branch: main
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      # Empty = same origin: /api is rewritten to the API below, so no CORS is involved.
+      - key: VITE_API_BASE_URL
+        value: ""
+      # Demo only; public in the built site. Leave it out for a real deployment.
+      - key: VITE_DEMO_PASSWORD
+        sync: false
+    routes:
+      # Order matters: the API rule first, then the single-page-app fallback.
+      # If you rename the API service, change the host here to match its URL.
+      - type: rewrite
+        source: /api/*
+        destination: https://outletpos-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
