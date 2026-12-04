@@ -96,5 +96,43 @@ services:
         condition: service_completed_successfully
     restart: "no"
 
+  # ---- Tests (commented out on purpose) ------------------------------------------------------------------------------
+  # Runs the backend suite against its own throwaway Postgres, never against the data in `db`. It passes before every
+  # merge to main; running it on each deploy only costs time on the free tier, so in OUR deployments it stays commented
+  # out. To use it: uncomment the `test` stage in backend/Dockerfile and the two services below, then run
+  #   docker compose --profile test run --rm api-test
+  #
+  # db-test:
+  #   profiles: ["test"]
+  #   image: postgres:18-alpine
+  #   environment:
+  #     POSTGRES_PASSWORD: test-only-password
+  #   tmpfs:
+  #     - /var/lib/postgresql   # in memory: nothing is kept, and it is fast
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U postgres"]
+  #     interval: 3s
+  #     timeout: 3s
+  #     retries: 20
+  #
+  # api-test:
+  #   profiles: ["test"]
+  #   build:
+  #     context: ./backend
+  #     target: test
+  #   environment:
+  #     NODE_ENV: test
+  #     DB_HOST: db-test
+  #     DB_PORT: 5432
+  #     DB_NAME: db_techzu_test       # the suite uses db_techzu_test_e2e; its name must contain "test"
+  #     DB_USER: postgres
+  #     DB_PASSWORD: test-only-password
+  #     JWT_SECRET: test-only-secret-at-least-32-characters-long
+  #   depends_on:
+  #     db-test:
+  #       condition: service_healthy
+  #
+  # The frontend suite needs no database: uncomment the two RUN lines in frontend/Dockerfile instead.
+
 volumes:
   db-data:
