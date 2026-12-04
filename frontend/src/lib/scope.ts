@@ -11,6 +11,8 @@ export const outletScope = (outletSlug: string): Scope => ({ kind: 'outlet', out
 const base = (scope: Scope) => (scope.kind === 'hq' ? '/hq' : `/outlets/${scope.outletSlug}`);
 export const usersPath = (scope: Scope) => `${base(scope)}/users`;
 export const rolesPath = (scope: Scope) => `${base(scope)}/roles`;
+/** The audit trail of everything (head office) or of one outlet. */
+export const auditPath = (scope: Scope) => (scope.kind === 'hq' ? '/audit-logs' : `/outlets/${scope.outletSlug}/audit-logs`);
 
 /** A short string for query keys: two scopes never share cached data. */
 export const scopeKey = (scope: Scope) => (scope.kind === 'hq' ? 'hq' : `outlet:${scope.outletSlug}`);
