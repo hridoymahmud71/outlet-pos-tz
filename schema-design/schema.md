@@ -27,7 +27,7 @@ A store in the chain. HQ creates it; it then moves through its lifecycle.
 | id | bigint | no | identity | Internal id. |
 | slug | varchar(80) | no | | URL name, e.g. `gulshan`. Unique. |
 | code | varchar(10) | no | | Short uppercase code used as the receipt prefix (`GUL-000042`). Unique. |
-| name | varchar(120) | no | | Display name. |
+| name | varchar(120) | no | | Display name. Unique, ignoring upper/lower case (`uq_outlets_name_lower`). |
 | status | varchar(20) | no | `UPCOMING` | `UPCOMING` (being set up, no sales) · `ACTIVE` (open) · `TEMPORARILY_CLOSED` (staff read-only, no sales) · `CLOSED` (final; staff logins blocked, history kept). |
 | status_changed_at | timestamptz | no | now() | When the status last changed. |
 | created_at / updated_at | timestamptz | no | now() | Record timestamps. |
@@ -73,7 +73,7 @@ The fixed catalog of actions the system knows. Seeded by migration; there's no A
 | description | varchar(255) | no | | Human-readable meaning, shown in the role editor. |
 
 Seeded codes:
-- **HQ:** `hq.users.manage`, `hq.roles.manage`, `outlets.manage`, `catalog.manage`, `catalog.assign`, `reports.view_all`, `audit.view_all`.
+- **HQ:** `hq.users.manage`, `hq.roles.manage`, `outlets.manage`, `catalog.manage`, `catalog.assign`, `reports.view_all`, `audit.view_all`, `outlets.access` (work inside any outlet without being a member: an HQ user whose only grounds for an outlet action are outlet permissions also needs it; Super Admin holds it from migration `2026-12-03-001`).
 - **OUTLET:** `outlet.users.manage`, `outlet.roles.manage`, `pos.sell`, `sales.view`, `sales.void`, `catalog.view`, `inventory.view`, `inventory.manage`, `outlet.reports.view`, `outlet.audit.view`.
 
 ### `roles`

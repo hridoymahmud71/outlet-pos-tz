@@ -26,7 +26,7 @@ A company runs a chain of **clothing stores (outlets)** from a central **HQ**:
 | Outlet staff (cashier, salesman…) | one outlet | what the manager's roles allow, typically POS + sales list |
 
 - **One outlet per person.** Staff belong to exactly one outlet; HQ users belong to none.
-- **HQ can see and act on any outlet.**
+- **HQ can see and act on any outlet, with the right permission.** HQ management (outlets, catalog assignment, reports, audit) needs only its own HQ permissions. Working *inside* an outlet from head office (selling, voiding, stock, staff) needs the outlet permission **and** `outlets.access`. Super Admin has `outlets.access` from the start; an HQ auditor or any other HQ role must be given it. Outlet staff never need it.
 
 ## 3. Roles & permissions
 - **Permissions are a fixed list** of actions the system knows. Nobody can invent new ones.
@@ -58,7 +58,7 @@ Outlets are **never deleted**; they move through a lifecycle so history stays in
 | `CLOSED` | permanently shut (final) | **no**; all sessions are ended | no |
 
 Allowed moves: `UPCOMING → ACTIVE | CLOSED`, `ACTIVE ⇄ TEMPORARILY_CLOSED`, `ACTIVE | TEMPORARILY_CLOSED → CLOSED`.
-Each outlet has a unique **code** (e.g. `GUL`) used as its receipt prefix, and a **slug** (e.g. `gulshan`) used in links.
+Each outlet has a unique **name** (ignoring upper/lower case), a unique **code** (e.g. `GUL`) used as its receipt prefix, and a **slug** (e.g. `gulshan`) used in links. The slug is made from the name when the outlet is created and never changes, even if the outlet is renamed.
 
 ## 5. Catalog & pricing
 - **HQ owns the master catalog.** Each product has a name, SKU, optional barcode, category and **base price**.
@@ -113,7 +113,7 @@ Allowed moves: `UPCOMING → ACTIVE | DISCONTINUED`, `ACTIVE ⇄ INACTIVE`, `ACT
 - **Revenue by outlet** for a date range: completed sales only. Outlets with no sales show 0.
 - **Top 5 selling products per outlet**, ranked by units sold; revenue breaks ties.
 - **Outlet summary:** a manager sees the same figures for their own outlet.
-- **Business day** follows the company's time zone, not UTC.
+- **Business day** follows the company's time zone, not UTC. The reports count days in that business zone. The `from`/`to` day filters of the sales list and the audit log count days in the viewer's own time zone when the page sends it (`tz`, taken from the browser), so the day picked is the day the page shows, and in the business zone when it does not (a sale at 00:17 on 3 Dec in Dhaka is on 3 Dec).
 - Reports may lag a sale by **milliseconds**; receipts and the sales list are always exact.
 - Dashboards can be refreshed on demand for fully up-to-date numbers.
 

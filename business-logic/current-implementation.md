@@ -8,7 +8,7 @@ How the business rules in [`business-logic.md`](./business-logic.md) are built. 
 | Database | PostgreSQL 16+ · 15 tables · versioned raw-SQL migrations (Umzug) |
 | Backend | Node.js · Express 4 · TypeScript 5.9 · Sequelize 6 · yup · http-errors |
 | Frontend | React 19 · TypeScript · Vite 6 · TanStack Router + Query · Redux Toolkit · Tailwind v4 + Sera UI |
-| Tests | node:test + supertest against a real Postgres (backend) · Vitest + Testing Library + MSW (frontend) |
+| Tests | Jest + ts-jest + supertest against a real Postgres (backend) · Vitest + Testing Library + MSW + Playwright end-to-end (frontend) |
 | Delivery | Dockerfiles + docker-compose · free-tier deploy (Render / Vercel / Neon) from one monorepo |
 
 ```
@@ -54,6 +54,8 @@ async create(req, res) { … }
 - Permissions are loaded per request, cached, and the cache is cleared by role/permission events.
 
 ## 3. API (`/api/v1`)
+Interactive docs: Swagger UI at `/api-docs` (spec at `/api-docs.json`), hand-written YAML per module, updated with every endpoint.
+
 | Area | Endpoints | Permission |
 |---|---|---|
 | Health | `GET /health` | public |
@@ -65,7 +67,8 @@ async create(req, res) { … }
 | Outlets | `POST /outlets` · `GET /outlets` · `GET, PATCH /outlets/:outletSlug` · `PATCH …/status` · `POST …/managers` | outlets.manage |
 | Products | `GET, POST /products` · `GET, PATCH /products/:productSlug` · `PATCH …/status` | catalog.manage |
 | Assignment | `PUT /outlets/:outletSlug/products/:productSlug` `{price_override, is_active}` | catalog.assign |
-| POS catalog | `GET /outlets/:outletSlug/catalog` (sellable products, effective price, stock; search name/SKU/barcode) | catalog.view |
+| POS catalog | `GET /outlets/:outletSlug/catalog` (sellable products, effective price, stock; search name/SKU/barcode, category filter, paged in a stable order) | catalog.view |
+| POS categories | `GET /outlets/:outletSlug/catalog/categories` (distinct categories of what can be sold now, A to Z) | catalog.view |
 | Stock | `GET /outlets/:outletSlug/inventory` · `PATCH …/inventory/:productSlug` `{change, low_stock_threshold?}` | inventory.view / .manage |
 | Sales | `POST /outlets/:outletSlug/sales` (`Idempotency-Key` header) | pos.sell |
 | Sales | `GET /outlets/:outletSlug/sales` · `GET …/sales/:receiptNo` | sales.view |
@@ -129,6 +132,8 @@ Every event uses the envelope `{ event_id, type, version, occurred_at, actor_use
 - **Styling:** Tailwind v4 directives (`@theme`, `@layer components`, `@apply`, `@utility`), short class lists in JSX, Sera UI components.
 
 ## 7. Testing
+**Tools:** backend = Jest + ts-jest + supertest on a separate Postgres database (`npm test` recreates it). Frontend = Vitest + Testing Library + MSW for components and API behaviour, Playwright for the end-to-end sell flow. Every module ships with its tests in the same commit.
+
 **Functional:**
 - the happy-path sale
 - an unassigned product → 422
@@ -153,14 +158,15 @@ Every event uses the envelope `{ event_id, type, version, occurred_at, actor_use
 | # | Milestone | Status |
 |---|---|---|
 | M0 | Monorepo, backend + frontend boilerplate, health check, env validation, CORS | ✅ done |
-| M1 | Migrations (15 tables), seeds (permissions, Super Admin), models, admin CLI, demo data | next |
-| M2 | Auth, decorators, roles, users, outlets + managers | |
-| M3 | Products, assignment + price override, POS catalog, stock | |
-| M4 | Sales transaction, idempotency, void, sales lists, functional + concurrency tests | |
-| M5 | Event bus, audit, low-stock, daily summary, reports, permission cache | |
+| M1 | Migrations (15 tables), seeds (permissions, Super Admin), models, admin CLI, demo data | ✅ done |
+| M1b | Swagger API docs setup (`/api-docs`) | ✅ done |
+| M2 | Auth, decorators, roles, users, outlets + managers, with tests | done (merged to backend-dev) |
+| M3 | Products, assignment + price override, POS catalog, stock | done (merged to backend-dev) |
+| M4 | Sales transaction, idempotency, void, sales lists, functional + concurrency tests | done (merged to backend-dev) |
+| M5 | Event bus, audit, low-stock, daily summary, reports + report cache, permission cache | done (merged to backend-dev) |
 | M5b | Live updates (SSE) | optional |
 | M6 | Frontend: consoles, POS + carts, sales/void, stock, HQ pages, users/roles, dashboard | |
 | M7 | Dockerfiles, docker-compose, deployment | |
 | M8 | README + architecture document | |
 
-**Git flow:** `main` ← `dev` ← `feature/<name>` · `bugfix/<name>` · `quickfix/<name>`. Work branches merge into `dev`, and `dev` is tested before merging into `main`. Commits follow the Conventional Commits format.
+**Git flow:** `main` ← `backend-dev` (backend and repo work) and `main` ← `frontend-dev` (frontend work), each fed by `<project>-<type>/<name>` branches, e.g. `backend-feature/m1-database`, `frontend-bugfix/cart-total` (project: backend · frontend · repo; type: feature · bugfix · quickfix). Work branches merge into their integration branch with `--no-ff`, which is tested locally; it is merged into `main` once that part of the project is complete. Commits follow the Conventional Commits format.

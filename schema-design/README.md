@@ -22,7 +22,7 @@ createdb db_techzu_test
 psql -d db_techzu_test -v ON_ERROR_STOP=1 -f schema.sql
 psql -d db_techzu_test -v ON_ERROR_STOP=1 -f indexing.sql
 ```
-In the application, the same DDL is applied through versioned Umzug migrations in `backend/src/migrations/`.
+In the application, the same DDL is applied through versioned Umzug migrations in [`backend/migrations/`](../backend/migrations) (`npm run migrate:up`); migrations 001–005 are generated from these files and verified to produce an identical schema.
 
 ## Tables by area
 

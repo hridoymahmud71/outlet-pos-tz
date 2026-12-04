@@ -6,7 +6,7 @@ import { healthController } from './health.controller';
 const router = Router();
 
 router.get(
-  ROUTES.HEALTH.V1,
+  ROUTES.HEALTH,
   asyncHandler(healthController.getHealth.bind(healthController))
 );
 

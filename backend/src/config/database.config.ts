@@ -1,5 +1,11 @@
+import pg from 'pg';
 import { Sequelize } from 'sequelize';
 import { ENV_CONFIG } from './env.config';
+
+// BIGINT (OID 20) ids and counts come back as JS numbers instead of strings.
+// Safe: our ids and receipt numbers stay far below Number.MAX_SAFE_INTEGER.
+// NUMERIC money stays a string and is converted to integer cents in code.
+pg.types.setTypeParser(20, (value) => Number.parseInt(value, 10));
 
 export const sequelize = new Sequelize(
   ENV_CONFIG.DB.NAME,

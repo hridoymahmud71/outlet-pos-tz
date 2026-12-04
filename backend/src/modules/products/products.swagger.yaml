@@ -1,0 +1,261 @@
+paths:
+  /products:
+    get:
+      tags: [Products]
+      summary: List products
+      description: >
+        Needs `catalog.manage`. DISCONTINUED products are hidden unless `status=all` or
+        `status=DISCONTINUED` is passed.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: search
+          in: query
+          description: Matches name, SKU, barcode or slug
+          schema: { type: string }
+        - name: category
+          in: query
+          description: Exact category, case-insensitive
+          schema: { type: string }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [UPCOMING, ACTIVE, INACTIVE, DISCONTINUED, all]
+      responses:
+        '200':
+          description: Page of products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Products]
+      summary: Create a product
+      description: >
+        Needs `catalog.manage`. The slug is generated from the name. SKU and barcode are
+        unique (409). Money is accepted as a number or string with at most 2 decimals and
+        returned as an exact string such as "1650.00".
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreate'
+      responses:
+        '201':
+          $ref: '#/components/responses/ProductCreated'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /products/categories:
+    get:
+      tags: [Products]
+      summary: List the categories in use
+      description: >
+        Needs `catalog.manage`. Every distinct category across all products, sorted A to Z.
+        Feeds the category filter in HQ.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The categories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    type: array
+                    items: { type: string }
+                    example: [Accessories, Jackets, T-Shirts]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /products/{productSlug}:
+    get:
+      tags: [Products]
+      summary: Get a product
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProductSlug'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProductOk'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Products]
+      summary: Edit a product
+      description: >
+        Needs `catalog.manage`. Name, barcode, category, description and base price can
+        change. The slug and SKU never change, so URLs and receipts stay stable. Use the
+        status endpoint to retire a product, products are never deleted.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProductSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdate'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProductOk'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /products/{productSlug}/status:
+    patch:
+      tags: [Products]
+      summary: Change the status of a product
+      description: >
+        Needs `catalog.manage`. Allowed moves: UPCOMING to ACTIVE or DISCONTINUED, ACTIVE
+        and INACTIVE to each other, either to DISCONTINUED. DISCONTINUED is final: the
+        product keeps selling until stock runs out (clearance) but is never restocked or
+        newly assigned.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProductSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [UPCOMING, ACTIVE, INACTIVE, DISCONTINUED]
+      responses:
+        '200':
+          $ref: '#/components/responses/ProductOk'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  parameters:
+    ProductSlug:
+      name: productSlug
+      in: path
+      required: true
+      schema: { type: string, example: linen-shirt-white-m }
+  responses:
+    ProductOk:
+      description: The product
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer, example: 200 }
+              message: { type: string, example: OK }
+              data:
+                $ref: '#/components/schemas/Product'
+    ProductCreated:
+      description: Product created
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer, example: 201 }
+              message: { type: string, example: Product created }
+              data:
+                $ref: '#/components/schemas/Product'
+  schemas:
+    Product:
+      type: object
+      properties:
+        slug: { type: string, example: linen-shirt-white-m }
+        sku: { type: string, example: LS-WHT-M }
+        barcode: { type: string, nullable: true, example: '2000000000012' }
+        name: { type: string, example: Linen Shirt White M }
+        category: { type: string, example: Shirts }
+        description: { type: string, nullable: true }
+        base_price: { type: string, example: '1850.00', description: Exact decimal string }
+        status: { type: string, enum: [UPCOMING, ACTIVE, INACTIVE, DISCONTINUED] }
+        status_changed_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+    ProductCreate:
+      type: object
+      required: [name, sku, category, base_price]
+      properties:
+        name: { type: string, example: Linen Shirt White M }
+        sku:
+          type: string
+          description: 2-40 characters A-Z 0-9 dot dash underscore, stored uppercase
+          example: LS-WHT-M
+        barcode: { type: string, nullable: true }
+        category: { type: string, example: Shirts }
+        description: { type: string, nullable: true }
+        base_price:
+          oneOf:
+            - { type: string, example: '1850.00' }
+            - { type: number, example: 1850 }
+        status:
+          type: string
+          enum: [UPCOMING, ACTIVE]
+          default: UPCOMING
+    ProductUpdate:
+      type: object
+      description: At least one field is required.
+      properties:
+        name: { type: string }
+        barcode: { type: string, nullable: true }
+        category: { type: string }
+        description: { type: string, nullable: true }
+        base_price:
+          oneOf:
+            - { type: string }
+            - { type: number }

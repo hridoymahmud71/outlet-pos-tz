@@ -1,0 +1,200 @@
+paths:
+  /outlets/{outletSlug}/products:
+    get:
+      tags: [Outlet catalog]
+      summary: List everything assigned to an outlet
+      description: >
+        Needs `catalog.assign` (HQ). Shows every assignment whatever its status, with
+        stock, so HQ can manage the shelf. Use the catalog endpoint for what is sellable.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: search
+          in: query
+          description: Matches name, SKU or barcode
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/OutletProductList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /outlets/{outletSlug}/products/{productSlug}:
+    put:
+      tags: [Outlet catalog]
+      summary: Assign a product to an outlet, or update the assignment
+      description: >
+        Needs `catalog.assign` (HQ). Creates the assignment and a stock row with quantity 0
+        in one transaction, or replaces `price_override` and `is_active` of an existing
+        assignment. A missing `price_override` means the base price is used. A DISCONTINUED
+        product cannot be newly assigned (existing assignments can still be edited). A
+        CLOSED outlet is refused (409).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/ProductSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                price_override:
+                  nullable: true
+                  description: Outlet-specific price, at most 2 decimals. null = base price.
+                  oneOf:
+                    - { type: string, example: '1750.00' }
+                    - { type: number, example: 1750 }
+                is_active:
+                  type: boolean
+                  default: true
+                  description: false hides the product from this outlet's till without losing stock.
+      responses:
+        '200':
+          description: Existing assignment updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutletProductEnvelope'
+        '201':
+          description: Product assigned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutletProductEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /outlets/{outletSlug}/catalog:
+    get:
+      tags: [Outlet catalog]
+      summary: What the outlet can sell now
+      description: >
+        Needs `catalog.view`. Outlet staff see their own outlet; HQ with the permission
+        can see any. Returns assigned products that are switched on and ACTIVE, plus
+        DISCONTINUED products that still have stock (`clearance: true`). Each item has the
+        `effective_price` (override or base) and current stock.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: search
+          in: query
+          description: Matches name, SKU or barcode
+          schema: { type: string }
+        - name: category
+          in: query
+          description: Only this category (case-insensitive)
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/OutletProductList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /outlets/{outletSlug}/catalog/categories:
+    get:
+      tags: [Outlet catalog]
+      summary: Categories of what the outlet can sell now
+      description: >
+        Needs `catalog.view`. The distinct categories among the sellable products (the same rule
+        as the catalog), A to Z. Used for the till category tabs, so they do not depend on how
+        many products have been loaded. Sold-out clearance items and switched-off products are
+        not counted.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OutletSlug'
+      responses:
+        '200':
+          description: Category names
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    type: array
+                    items: { type: string, example: T-Shirts }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  parameters:
+    ProductSlug:
+      name: productSlug
+      in: path
+      required: true
+      schema: { type: string, example: linen-shirt-white-m }
+  responses:
+    OutletProductList:
+      description: Page of outlet products
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer, example: 200 }
+              message: { type: string, example: OK }
+              data:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OutletProduct'
+              meta:
+                $ref: '#/components/schemas/PaginationMeta'
+  schemas:
+    OutletProductEnvelope:
+      type: object
+      properties:
+        status: { type: integer }
+        message: { type: string }
+        data:
+          $ref: '#/components/schemas/OutletProduct'
+    OutletProduct:
+      type: object
+      properties:
+        product_slug: { type: string, example: linen-shirt-white-m }
+        sku: { type: string, example: LS-WHT-M }
+        barcode: { type: string, nullable: true }
+        name: { type: string }
+        category: { type: string }
+        description: { type: string, nullable: true }
+        product_status: { type: string, enum: [UPCOMING, ACTIVE, INACTIVE, DISCONTINUED] }
+        base_price: { type: string, example: '1850.00' }
+        price_override: { type: string, nullable: true, example: '1750.00' }
+        effective_price: { type: string, example: '1750.00' }
+        is_active: { type: boolean }
+        quantity: { type: integer, example: 24 }
+        low_stock_threshold: { type: integer, example: 5 }
+        low_stock: { type: boolean, description: quantity is at or below the threshold }
+        clearance: { type: boolean, description: Discontinued product selling its last stock }
+        assigned_at: { type: string, format: date-time }

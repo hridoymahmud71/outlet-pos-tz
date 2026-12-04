@@ -1,0 +1,24 @@
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: API and database health
+      description: Returns 200 when the database answers, 503 when it does not.
+      responses:
+        '200':
+          description: API and database are up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  message: { type: string, example: OK }
+                  data:
+                    type: object
+                    properties:
+                      api: { type: string, example: up }
+                      database: { type: string, enum: [up, down], example: up }
+                      time: { type: string, format: date-time }
+        '503':
+          description: Database unreachable
