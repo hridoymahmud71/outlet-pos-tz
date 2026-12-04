@@ -10,8 +10,7 @@ Stack: PostgreSQL · Express · Node.js · React (TypeScript throughout).
 | [`backend/`](./backend) | Express + TypeScript + Sequelize API |
 | [`frontend/`](./frontend) | React + TypeScript (Vite) app |
 | [`schema-design/`](./schema-design) | Schema SQL, indexes, table reference, DBML · [public ERD](https://dbdiagram.io/d/6b0fc4136693da12cf1c8434) |
-| [`business-logic/`](./business-logic) | Business rules and implementation plan |
-| [`future-plan/`](./future-plan) | Scaling, microservices, offline strategy |
+| [`business-logic/`](./business-logic) | Business rules, implementation plan and [`ARCHITECTURE.md`](./business-logic/ARCHITECTURE.md) (design, scaling, microservices, offline) |
 
 ## Local setup
 

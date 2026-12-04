@@ -1,26 +1,191 @@
-# OutletPOS: How It Grows
+# OutletPOS: Architecture
 
-> **Status: draft for discussion.** Written to answer the architecture questions in the assessment brief. It becomes
-> `docs/ARCHITECTURE.md` (and a PDF) once the open questions at the end are settled.
-> Nothing here is built unless the "What we have today" section says so.
+A multi-outlet retail point-of-sale system. **HQ** manages the master catalog, outlets, prices and reports. Each **outlet** sells from its own
+stock. The assessment brief is written for F&B; this build is for clothing retail, and the README maps the brief's words to ours
+(menu becomes catalog, menu item becomes product).
 
-## 1. What the brief asks, and where it is answered
+This document has two halves. **Part A** describes the system as it is built. **Part B** explains how it grows: scaling to 10 outlets and
+100,000 transactions a month, becoming microservices, and working offline. The brief asks for Part B in words only; Part A is what runs.
+
+Related files: business rules in [`business-logic.md`](./business-logic.md), the build plan in
+[`current-implementation.md`](./current-implementation.md), the table reference in [`../schema-design/schema.md`](../schema-design/schema.md), and
+the public ERD at [dbdiagram.io](https://dbdiagram.io/d/6b0fc4136693da12cf1c8434).
+
+---
+
+# Part A. The system as built
+
+## 1. The shape of it
+
+```
+ Browser (React app)
+     │  /api/v1/...
+     ▼
+ Web: static files (nginx in Docker, Render static site online)  ── forwards /api ──►
+                                                                                      │
+                          API: Express, one process per container  ◄──────────────────┘
+                          request id → rate limit → validation → login check → permission check
+                                       → service (rules) → repository (SQL)
+                                             │                                   │
+                                             ▼                                   ▼
+                                  PostgreSQL, 15 tables               in-process event bus (after commit)
+                                                                      audit · report summary · low stock · cache
+```
+
+| Part | Choice |
+|---|---|
+| Database | PostgreSQL, 15 tables, versioned raw-SQL migrations (Umzug) |
+| Backend | Node.js, Express 4, TypeScript, Sequelize 6, yup validation, http-errors |
+| Frontend | React 19, TypeScript, Vite, TanStack Router and Query, Redux Toolkit, React Hook Form with Zod, Tailwind with Sera UI |
+| Tests | Backend: Jest and supertest against a real PostgreSQL. Frontend: Vitest, Testing Library and MSW |
+| Delivery | A Dockerfile for each app, `docker-compose.yml`, and a Render and Neon blueprint (`render.yaml`) |
+
+One repository holds everything: `backend/`, `frontend/`, `schema-design/`, `business-logic/` (this document), `docs/`.
+
+## 2. How the backend is organised
+
+Every feature is a module with the same files: **route, controller, service, repository**, plus validation and types. Each layer has one job.
+
+| Layer | Job |
+|---|---|
+| **Route** | One line per endpoint. |
+| **Controller** | Reads the request, calls a service, sends the answer. Errors are not caught here: one global error handler turns them into the standard response. |
+| **Service** | The business rules. |
+| **Repository** | The only code that talks to the database. |
+
+Login, permission and validation checks are decorators on controller methods, in a fixed order: logged in, allowed to do this, allowed in this outlet,
+input valid. A module never reads another module's tables; it calls that module's service or reacts to its events.
+
+The API always answers in the same envelope (`status`, `message`, optional `data`, `meta`, `errors`), under `/api/v1`, in snake_case. URLs use readable
+slugs (`/outlets/gulshan/products/basic-tee-m-black`), never internal ids.
+
+The frontend follows the same discipline: **routes** only describe URLs, **pages** hold page state, **features** hold the API calls, queries and forms.
+Server data lives in TanStack Query and never in Redux. Menus are generated from each route's required permission, never hard-coded.
+
+## 3. The data model
+
+[Full ERD](https://dbdiagram.io/d/6b0fc4136693da12cf1c8434) and a column-by-column reference in [`schema.md`](../schema-design/schema.md).
+
+```mermaid
+erDiagram
+    outlets ||--o{ users : "home outlet (HQ users have none)"
+    outlets ||--o{ roles : "outlet roles"
+    users ||--o{ user_tokens : "login sessions"
+    users ||--o{ user_roles : has
+    roles ||--o{ user_roles : granted
+    roles ||--o{ role_permissions : holds
+    permissions ||--o{ role_permissions : in
+    products ||--o{ outlet_products : "assigned to"
+    outlets ||--o{ outlet_products : carries
+    outlet_products ||--o| outlet_inventory : "stock of"
+    outlets ||--|| outlet_receipt_counters : numbers
+    outlets ||--o{ sales : sells
+    users ||--o{ sales : "created by"
+    sales ||--o{ sale_items : lines
+    products ||--o{ sale_items : sold
+    outlets ||--o{ outlet_daily_product_sales : "report summary"
+    products ||--o{ outlet_daily_product_sales : "report summary"
+    users ||--o{ audit_logs : actor
+    outlets ||--o{ audit_logs : "where"
+```
+
+Six groups of tables:
+
+| Group | Tables | What they hold |
+|---|---|---|
+| Organisation | `outlets` | The stores and their lifecycle (upcoming, active, temporarily closed, closed). |
+| Identity and access | `users`, `user_tokens`, `roles`, `permissions`, `role_permissions`, `user_roles` | Who can sign in and what each person may do. A user without an outlet is head office. |
+| Catalog | `products`, `outlet_products` | The master catalog, which outlet carries what, and the per-outlet price override. |
+| Stock | `outlet_inventory`, `outlet_receipt_counters` | Units on hand per outlet and product, and the last receipt number per outlet. |
+| Sales | `sales`, `sale_items` | Each completed sale and its lines, with the prices actually charged. |
+| Audit and reports | `audit_logs`, `outlet_daily_product_sales` | An append-only history, and a small read table for reports. |
+
+**Constraints the database enforces itself** (so a bug in the code cannot break them): stock cannot be negative; a product is unique by SKU and slug; a receipt number is unique
+per outlet; an idempotency key is unique per outlet; foreign keys everywhere; a sale line's total equals price times quantity; stock can exist only for a product assigned to
+that outlet. Outlets and products are **never deleted**: they change status, so sales history always stays readable.
+
+**Indexes** match every list, filter and search: the outlet-and-date index on sales, trigram indexes for text search on products, indexes behind every foreign key, and
+`fillfactor 80` on the two tables updated on every sale, so updates stay in place and the tables do not bloat. The indexes are in [`indexing.sql`](../schema-design/indexing.sql).
+
+## 4. A sale, step by step
+
+This is the heart of the system and the part the brief stresses: correct receipts under concurrent requests.
+
+1. The till sends only product slugs and quantities, with an `Idempotency-Key`. **Prices are never sent**; the server prices the sale.
+2. If that key was used before for the same cart, the **original sale is returned** and nothing happens twice.
+3. One **database transaction** starts. Inside it:
+   - every product is checked as sellable at this outlet and priced (`outlet price override`, otherwise the base price);
+   - stock is taken with one conditional update per product: `quantity = quantity - n WHERE quantity >= n`. If a row is not updated, the whole sale is refused (409);
+   - rows are always locked in the same order (by product id), so two tills cannot deadlock;
+   - **last**, the outlet's receipt counter is incremented (`last_number + 1`), so that lock is held for the shortest possible time;
+   - the sale and its lines are saved with the charged prices.
+4. If anything fails, **everything rolls back**, including the receipt number, so numbers have no gaps.
+5. After commit, a `sale.completed` event is published. Audit, the report summary, low-stock alerts and cache clearing react to it. A failing listener
+   cannot undo the sale.
+
+A **void** works the same way in reverse: it needs a reason, returns the stock, keeps the receipt number forever, and cannot be repeated.
+
+## 5. Who can do what
+
+- **Two scopes.** HQ users (no outlet) and outlet users (one outlet). Outlet users can only ever act inside their own outlet.
+- **Permissions are fixed codes** (`pos.sell`, `sales.void`, `inventory.manage`, `catalog.manage`, and so on). **Roles** are named bundles of them. HQ has company-wide roles;
+  each outlet manager creates the outlet's own roles (a "Cashier" at one outlet, a "Salesman" at another). A manager can only grant permissions they hold themselves.
+- **HQ working inside an outlet** needs the `outlets.access` permission as well, so a head-office auditor can see reports without being able to sell.
+- **Sessions can be revoked.** Each login token is stored hashed, so logging out, deactivating a user, or closing an outlet ends the session on the server at once.
+- The frontend hides what you may not do, but the **server decides**: every endpoint checks the permission itself.
+
+## 6. Events, reports and the audit log
+
+- **Events.** Every business action publishes a versioned event (id, type, time, payload) after its transaction commits. Listeners write the audit line, refresh the report summary,
+  raise low-stock alerts and clear cached reports. Listeners are written to be safe to run twice.
+- **Reports** (revenue by outlet, top five products per outlet, an outlet summary) read the small **daily summary table** (one row per outlet, day and product), not raw sales.
+  It is updated within milliseconds of each sale or void. A cache sits in front: 60 seconds for ranges that include today, one hour for finished days, cleared when a sale or void
+  happens, and a `fresh=yes` option to recompute at once.
+- **Time zones.** Times are stored in UTC. A "day" for reports is the viewer's own day, or the business time zone when none is sent.
+- **Audit log.** One append-only line per action (who, what, where, and the details), searchable by date, outlet, type and person.
+
+## 7. Safety and operations
+
+| Concern | What is in place |
+|---|---|
+| Input | Every request body, query and parameter is validated; unknown fields are dropped; lengths and sizes are capped. |
+| SQL injection | Values are always bound parameters, never joined into the query text. Search text is also escaped, so a typed `%` or `_` is a plain character. |
+| Passwords and tokens | bcrypt (12 rounds); signed tokens that are also stored hashed and can be revoked; a login for an unknown user takes as long as a real one. |
+| Abuse | Per-IP rate limits: everything, anything that changes data, sales, reports, and login (the strictest). |
+| Browsers | CORS allows only the configured origins; standard security headers; no cookies. |
+| Errors | Known errors keep their message; anything unexpected becomes a generic 500, never leaking internals. |
+| Tracing | Every response carries `X-Request-Id`; each request writes one JSON log line (no bodies, no query strings, no tokens). |
+| Configuration | Environment variables are validated at start; the app refuses to boot with a missing or weak setting. |
+
+## 8. Running it
+
+- **Docker.** One Dockerfile per app (the API in three stages, running as an unprivileged user with a health check; the web app built then served by nginx), and a
+  `docker-compose.yml` that starts the database, applies migrations, then the API and the web app. Demo data is a separate opt-in step (`seed:all`).
+- **Deployed instance.** `render.yaml` describes an API container and a static site on Render, with the database on Neon. The API applies pending migrations as it starts.
+  Steps are in [`../docs/deploy.md`](../docs/deploy.md).
+- **Tests.** Hundreds of backend tests (against a real database, with concurrency checks) and frontend tests run before every merge. Running them inside the Docker build is
+  written but switched off in our deployments to save time, with the reason written next to each switch.
+
+---
+
+# Part B. How it grows
+
+## 9. What the brief asks, and where it is answered
 
 | The brief asks | Section |
 |---|---|
-| How does the design evolve for **10 outlets and 100,000 transactions a month**? Database, reporting, infrastructure, architecture | 3 and 4 |
-| How could it become **microservices**? What separates, and why | 5 |
-| How does an **offline POS** sync sales to HQ when the internet returns? | 6a |
-| How do the **POS and KDS** keep working together while offline? | 6b |
+| How does the design evolve for **10 outlets and 100,000 transactions a month**? Database, reporting, infrastructure, architecture | 11 and 12 |
+| How could it become **microservices**? What separates, and why | 13 |
+| How does an **offline POS** sync sales to HQ when the internet returns? | 14a |
+| How do the **POS and KDS** keep working together while offline? | 14b |
 
 The brief says the build does not need to support this scale; it asks us to explain how it *could*. So each part below has the
 same three beats: **what we have today**, **what it becomes**, and **the signal that tells us to change**. We only change when the
 signal appears, never because a tool is fashionable.
 
-## 2. What we have today
+## 10. Where today's design will strain
 
-OutletPOS is a **modular monolith**: one Express API, one PostgreSQL database, one React app, split into modules (auth, outlets,
-catalog, inventory, sales, reports, audit) that never read each other's tables.
+Part A described the system. This table lists, piece by piece, what it does today and where it will strain as the load grows.
 
 | Piece | How it works today | Where it will strain |
 |---|---|---|
@@ -38,7 +203,7 @@ catalog, inventory, sales, reports, audit) that never read each other's tables.
 The honest short version: **everything that is hard to change later is already right** (transactions, constraints, ids, idempotency,
 events, module boundaries). What is missing is mostly operations: a second instance, backups and a replica, a message broker.
 
-## 3. The numbers
+## 11. The numbers
 
 | | |
 |---|---|
@@ -52,7 +217,7 @@ Two sales a second is small for PostgreSQL. A sale is about ten queries, so the 
 row and held for milliseconds. **The current design already handles 10 outlets and 100,000 transactions a month on one database and one
 or two API instances.** The work to grow is about reliability, report speed as history piles up, and readiness for 100 or more outlets.
 
-## 4. The scaling plan
+## 12. The scaling plan
 
 ### a. Database
 
@@ -88,7 +253,7 @@ Trade-off, stated plainly: report numbers can be a few milliseconds behind. Rece
 |---|---|---|
 | **Web app** | Static site on Render | Static files behind a CDN |
 | **API** | One container | **Two or more** identical containers behind a load balancer, so a deploy or a crash does not stop sales |
-| **Database** | Neon free tier | Managed Postgres (section 4a), close to the outlets (for example Singapore or Mumbai) |
+| **Database** | Neon free tier | Managed Postgres (section 12a), close to the outlets (for example Singapore or Mumbai) |
 | **Health** | `/api/v1/health` checks the database | A separate "alive" and "ready" check for the balancer |
 | **Delivery** | Tests run locally before merging; Docker build on deploy | CI runs lint, types and all tests (backend against a real Postgres); migrations are their own release step, with expand, migrate, contract for zero downtime |
 | **Watching it** | One JSON log line per request with an id | Metrics (latency, errors, checkout time, pool use, replica lag), tracing, and alerts on slow checkout and 5xx |
@@ -102,7 +267,7 @@ different copies of each:
 3. the rate-limit counters,
 4. the in-process event bus (listeners only run on the instance that made the sale).
 
-Redis fixes the first three. The fourth is the **outbox** in section 4d. Anything that writes to the database (audit, summaries) is
+Redis fixes the first three. The fourth is the **outbox** in section 12d. Anything that writes to the database (audit, summaries) is
 already safe on any instance.
 
 ### d. How the architecture evolves
@@ -125,10 +290,10 @@ Phase 5  offline-first store edge
   move to a worker process. After this, no event is lost if a process dies, and API containers only serve requests.
 - **Phase 3.** The relay publishes to a broker. Listeners become consumers that ignore an event id they have seen. Which broker is an open
   question (see the end).
-- **Phase 4.** Extract along existing seams (section 5).
-- **Phase 5.** Offline-first (section 6).
+- **Phase 4.** Extract along existing seams (section 13).
+- **Phase 5.** Offline-first (section 14).
 
-## 5. Microservices
+## 13. Microservices
 
 **Candidates**, each with the reason it is worth separating:
 
@@ -159,7 +324,7 @@ with its own outbox. Each service has its own database.
 return. The modular monolith keeps the same boundaries, so extraction later is mechanical (the strangler-fig approach: build the new
 service beside the old code, move traffic across, delete the old code).
 
-## 6. Offline POS
+## 14. Offline POS
 
 **Policy: offline-first at the store.** The assessment build is online-first with the server as the authority; this is the target design.
 Every sale is saved locally first and synced to HQ in the background, even when the internet is fine. That means **one code path**: checkout
@@ -190,7 +355,7 @@ lines with the prices the till used.
 - Products, prices and status: **HQ wins**; the till treats them as read-only.
 - Held carts never leave the till.
 
-**Receipt numbers offline.** Numbers must stay sequential per outlet. The store hub (section 6b) keeps issuing the outlet's numbers over the
+**Receipt numbers offline.** Numbers must stay sequential per outlet. The store hub (section 14b) keeps issuing the outlet's numbers over the
 store network. If the hub is unreachable, the till uses a labelled temporary number (for example `GUL-T02-OFF-000123`), and HQ assigns the
 official number when it syncs. Both are kept.
 
@@ -222,7 +387,7 @@ broker and a small local database (SQLite). Devices find it automatically on the
 | Store network down | The same: tills work standalone. |
 | Internet down | Nothing changes in the store. Everything queues and syncs later. |
 
-## 7. The ladder in one table
+## 15. The ladder in one table
 
 | | **10 outlets, 100k a month** (the brief) | **100 outlets** | **1,000+ outlets** |
 |---|---|---|---|
@@ -234,42 +399,8 @@ broker and a small local database (SQLite). Devices find it automatically on the
 | **Shape** | modular monolith | monolith plus extracted Reporting | several services, Store Operations last |
 | **Offline** | online-first | store hub and offline sync | offline-first everywhere |
 
-## 8. What we deliberately do not do
+## 16. What we deliberately do not do
 
 - **Not a message broker, microservices or sharding today.** The load does not justify them; the plan shows how to get there without a rewrite.
 - **No live push notification centre.** Live screen updates are a nice-to-have; polling plus a "refresh" button is the fallback.
 - **Not variants, composite stock, multi-outlet users, partial refunds or a stock ledger.** Documented as future evolution only.
-
----
-
-## Open questions and confusions (remove before the PDF)
-
-**About the document**
-1. **One document or two?** The brief wants a single "Architecture Documentation" with the ERD, scaling plan, microservices and offline. Should this
-   file stay the scaling and offline part, with the ERD and a short architecture summary added when `docs/ARCHITECTURE.md` is assembled, or should
-   it become the whole thing?
-2. **Diagrams.** Plain text and tables travel to PDF easily. A proper diagram (phases, the offline flow, the store hub) is much clearer to a reviewer, but
-   needs a drawing tool or Mermaid with a render step. Do you want 2 or 3 diagrams, and if so, from Mermaid, or drawn by hand?
-3. **Length.** This is about 250 lines. Is that the right size for a reviewer, or should the sections get shorter, with detail moved to an appendix?
-
-**About the technical choices** (you asked to be consulted)
-4. **Message broker.** Kafka, or something lighter: Postgres outbox and a worker only, a managed queue (SQS or Google Pub/Sub), or Redis streams? Kafka
-   signals ambition; the lighter ones fit 10 outlets better. The old plan said Kafka. Which story do you want to tell?
-5. **Redis.** I propose it as the answer to the second API instance (cache, rate limits, permission cache). Agree, or would you rather avoid adding another
-   moving part for 10 outlets?
-6. **Read replica versus a bigger database.** I put the replica at "dashboards load the primary". Fine, or would you rather say "bigger server first"?
-7. **Offline receipt numbers.** Three options: (a) the store hub issues them (my pick), (b) each till gets a pre-reserved block of numbers, (c) temporary
-   numbers renamed at sync. Which do you want as the main story?
-8. **Card payments offline.** Allow them (the terminal approves offline, with a decline risk), or accept cash only while offline?
-9. **Overselling offline.** Policy now: an offline sale is a fact, stock is clamped at zero, and the shortfall goes to a manager. That differs from
-   the online rule (reject at zero). Confirm that difference is acceptable to explain.
-
-**About what we built vs what the plan says**
-10. **Time zone.** Day boundaries use one business time zone for the whole company. If outlets sit in other countries, the time zone moves onto each
-    outlet. Mention it as a growth note?
-11. **Data retention.** Receipts and audit lines for how long (a legal requirement in some countries)? I assumed audit hot for 13 months, then archived. Is
-    that the right number to state?
-12. **The old plan said some things were built that are not**: a live-updates channel (SSE) and a separate "ready" health check. I have written them as future.
-    Is that how you want them presented?
-13. **Cost.** Do you want a rough monthly cost table for the 10-outlet setup (database, two containers, Redis, CDN)? It reads well to a reviewer but I would be estimating
-    cloud prices from memory.
