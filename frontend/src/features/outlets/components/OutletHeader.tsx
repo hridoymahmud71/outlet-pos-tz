@@ -40,6 +40,14 @@ export function OutletHeader({ outletSlug }: { outletSlug: string }) {
           )}
         </div>
       )}
+      {/* Stock, staff and sales live inside the outlet, so say how to get there (or how to be allowed to). */}
+      {outlet.isSuccess && (
+        <p className="mt-2 text-sm text-muted">
+          {can(PERM.OUTLETS_ACCESS)
+            ? "Stock, staff, roles and sales are managed inside the outlet: use Open store to work there as head office."
+            : "Stock, staff, roles and sales are managed inside the outlet. To work there from head office you need the outlets.access permission: ask a Super Admin."}
+        </p>
+      )}
     </div>
   );
 }

@@ -6,11 +6,25 @@ export interface ApiError {
   errors: string[];
 }
 
+/** What a person is told when the request never got an answer (offline, server down, timeout). */
+export const NETWORK_MESSAGE = 'Cannot reach the server. Check your connection.';
+
+const reported = new WeakSet<object>();
+
+/**
+ * Remembers that an error was already shown to the person (the API client does it for network and server
+ * failures), so the code that asked for the data does not show the same thing a second time.
+ */
+export const markReported = (error: unknown) => {
+  if (typeof error === 'object' && error !== null) reported.add(error);
+};
+export const wasReported = (error: unknown) => typeof error === 'object' && error !== null && reported.has(error);
+
 /** Turns any thrown value into {status, message, errors}. Network failures get status 0. */
 export const toApiError = (error: unknown): ApiError => {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      return { status: 0, message: 'Cannot reach the server. Check your connection.', errors: [] };
+      return { status: 0, message: NETWORK_MESSAGE, errors: [] };
     }
     const body = error.response.data as { message?: string; errors?: unknown } | undefined;
     return {

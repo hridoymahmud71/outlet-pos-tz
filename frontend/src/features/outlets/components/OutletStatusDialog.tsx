@@ -1,10 +1,9 @@
-import { toApiError } from '@/lib/errors';
-import { toast } from '@/lib/toast';
 import type { Outlet } from '@/types/api';
 import { StatusChangeForm } from '@/components/common/StatusChangeForm';
 import { Modal } from '@/components/ui/Modal';
 import { useChangeOutletStatus } from '../hooks';
 import { OUTLET_STATUS_HELP, OUTLET_STATUS_LABEL, OUTLET_TRANSITIONS } from '../status';
+import { showError } from '@/lib/feedback';
 
 interface Props {
   /** The outlet being changed; the dialog is closed when null. */
@@ -35,7 +34,7 @@ function OutletStatusForm({ outlet, onClose }: { outlet: Outlet; onClose: () => 
       onConfirm={(status) =>
         change.mutate(status, {
           onSuccess: onClose,
-          onError: (error) => toast.error(toApiError(error).message),
+          onError: (error) => showError(error),
         })
       }
     />

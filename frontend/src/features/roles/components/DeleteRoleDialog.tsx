@@ -1,10 +1,9 @@
-import { toApiError } from '@/lib/errors';
 import type { Scope } from '@/lib/scope';
-import { toast } from '@/lib/toast';
 import type { Role } from '@/types/api';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useDeleteRole } from '../hooks';
+import { showError } from '@/lib/feedback';
 
 interface Props {
   scope: Scope;
@@ -39,7 +38,7 @@ function DeleteForm({ scope, role, onClose }: { scope: Scope; role: Role; onClos
           onClick={() =>
             remove.mutate(role.slug, {
               onSuccess: onClose,
-              onError: (error) => toast.error(toApiError(error).message),
+              onError: (error) => showError(error),
             })
           }
         >

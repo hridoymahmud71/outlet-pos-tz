@@ -1,10 +1,9 @@
-import { toApiError } from '@/lib/errors';
-import { toast } from '@/lib/toast';
 import type { Product } from '@/types/api';
 import { StatusChangeForm } from '@/components/common/StatusChangeForm';
 import { Modal } from '@/components/ui/Modal';
 import { useChangeProductStatus } from '../hooks';
 import { PRODUCT_STATUS_HELP, PRODUCT_STATUS_LABEL, PRODUCT_TRANSITIONS } from '../status';
+import { showError } from '@/lib/feedback';
 
 interface Props {
   /** The product being changed; the dialog is closed when null. */
@@ -35,7 +34,7 @@ function ProductStatusForm({ product, onClose }: { product: Product; onClose: ()
       onConfirm={(status) =>
         change.mutate(status, {
           onSuccess: onClose,
-          onError: (error) => toast.error(toApiError(error).message),
+          onError: (error) => showError(error),
         })
       }
     />

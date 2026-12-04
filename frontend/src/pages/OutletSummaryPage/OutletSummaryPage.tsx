@@ -4,12 +4,11 @@ import { SummaryCards } from '@/features/reports/components/SummaryCards';
 import { TopProductsTable } from '@/features/reports/components/TopProductsTable';
 import { useOutletSummary, useRefreshOutletSummary } from '@/features/reports/hooks';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { toApiError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
-import { toast } from '@/lib/toast';
 import { ErrorState, LoadingState } from '@/components/common/PageStates';
 import { useSummaryPage } from './summary.context';
 import { SummaryProvider } from './SummaryProvider';
+import { showError } from '@/lib/feedback';
 
 // The chart brings in the Recharts library, so it loads only when the page is opened.
 const DailyRevenueChart = lazy(() =>
@@ -45,7 +44,7 @@ function SummaryContent() {
     try {
       await refreshSummary();
     } catch (error) {
-      toast.error(toApiError(error).message);
+      showError(error);
     } finally {
       setRefreshing(false);
     }

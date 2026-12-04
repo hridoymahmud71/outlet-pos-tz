@@ -1,4 +1,4 @@
-import { toApiError } from '@/lib/errors';
+import { showError } from '@/lib/feedback';
 import { toast } from '@/lib/toast';
 import type { Sale } from '@/types/api';
 import { useCheckout, usePosCart } from '../hooks';
@@ -20,12 +20,13 @@ export function PosCart({ outletSlug, canSell, onShowHeld, onClearRequest, onSol
 
   const complete = () =>
     checkout.mutate(undefined, {
-      onSuccess: onSold,
-      onError: (error) => {
-        // A shortage or a product that went away: say what, and the fresh stock is already on its way.
-        const { message, errors } = toApiError(error);
-        toast.error(errors.length ? `${message}: ${errors.join('; ')}` : message);
+      onSuccess: ({ sale, replayed }) => {
+        // A retry after a lost answer finds the sale already saved: the receipt is the same, nothing was charged twice.
+        if (replayed) toast.info('This sale was already recorded, so nothing was charged twice.', { key: 'replay' });
+        onSold(sale);
       },
+      // A shortage or a product that went away: say what, and the fresh stock is already on its way.
+      onError: (error) => showError(error),
     });
 
   return (

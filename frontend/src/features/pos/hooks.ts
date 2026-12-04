@@ -19,7 +19,7 @@ import {
   type PaymentMethod,
 } from '@/store/posSlice';
 import { toast } from '@/lib/toast';
-import type { OutletAssignment, OutletStatus, Sale } from '@/types/api';
+import type { OutletAssignment, OutletStatus } from '@/types/api';
 import { createSale } from './api';
 import { catalogQuery, categoriesQuery, lookupQuery, posKeys, type CatalogFilters } from './queries';
 
@@ -67,11 +67,22 @@ export const usePosCart = (outletSlug: string) => {
 /** Keeps the stock on the cart lines in step with the latest catalog. */
 export const useSyncCartStock = (outletSlug: string, items: OutletAssignment[] | undefined) => {
   const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
   useEffect(() => {
     if (!items) return;
     const stock = Object.fromEntries(items.map((item) => [item.product_slug, item.quantity]));
+    const before = selectOutletPos(store.getState(), outletSlug).active.lines;
     dispatch(syncStock({ outletSlug, stock }));
-  }, [dispatch, outletSlug, items]);
+    const after = selectOutletPos(store.getState(), outletSlug).active.lines;
+    // The cashier did not touch the cart, so say when stock changed it: cut quantities and removed lines.
+    const changes = before.flatMap((line) => {
+      const now = after.find((item) => item.product_slug === line.product_slug);
+      if (!now) return [`${line.name} was removed (sold out)`];
+      if (now.quantity < line.quantity) return [`${line.name} cut from ${line.quantity} to ${now.quantity} (only ${now.stock} left)`];
+      return [];
+    });
+    if (changes.length > 0) toast.warning(`Stock changed: ${changes.join('; ')}.`, { key: 'cart-stock' });
+  }, [dispatch, store, outletSlug, items]);
 };
 
 /**
@@ -85,7 +96,7 @@ export const useCheckout = (outletSlug: string) => {
   const active = useAppSelector((state) => selectOutletPos(state, outletSlug).active);
 
   return useMutation({
-    mutationFn: async (): Promise<Sale> => {
+    mutationFn: async () => {
       dispatch(beginCheckout(outletSlug));
       // The key is made inside the store, so read it back from the latest state.
       const cart = selectOutletPos(store.getState(), outletSlug).active;

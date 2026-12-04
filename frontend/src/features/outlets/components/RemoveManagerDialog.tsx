@@ -1,9 +1,8 @@
-import { toApiError } from '@/lib/errors';
-import { toast } from '@/lib/toast';
 import type { StaffUser } from '@/types/api';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useRemoveManager } from '../hooks';
+import { showError } from '@/lib/feedback';
 
 interface Props {
   outletSlug: string;
@@ -38,7 +37,7 @@ function RemoveForm({ outletSlug, manager, onClose }: Props & { manager: StaffUs
           onClick={() =>
             remove.mutate(manager.username, {
               onSuccess: onClose,
-              onError: (error) => toast.error(toApiError(error).message),
+              onError: (error) => showError(error),
             })
           }
         >

@@ -31,10 +31,13 @@ export interface SaleInput {
   items: { product_slug: string; quantity: number }[];
 }
 
-/** Only slugs and quantities are sent: the server prices the sale. */
-export const createSale = async (outletSlug: string, idempotencyKey: string, input: SaleInput) =>
-  (
-    await api.post<ApiSuccess<Sale>>(`/outlets/${outletSlug}/sales`, input, {
-      headers: { 'Idempotency-Key': idempotencyKey },
-    })
-  ).data.data;
+/**
+ * Only slugs and quantities are sent: the server prices the sale. The server answers 201 for a new sale and
+ * 200 when the same Idempotency-Key was already used (a retry after a lost answer): then nothing was charged twice.
+ */
+export const createSale = async (outletSlug: string, idempotencyKey: string, input: SaleInput) => {
+  const res = await api.post<ApiSuccess<Sale>>(`/outlets/${outletSlug}/sales`, input, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  });
+  return { sale: res.data.data, replayed: res.status === 200 };
+};
