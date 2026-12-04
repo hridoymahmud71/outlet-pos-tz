@@ -6,6 +6,7 @@ import { defaultHandlers } from '../helpers/app';
 import { setupServer } from 'msw/node';
 import { Providers } from '@/app/Providers';
 import { createAppRouter } from '@/app/router';
+import { toast } from '@/lib/toast';
 import { store } from '@/store';
 import { logout, setSession } from '@/store/authSlice';
 import type { LoginResult } from '@/types/api';
@@ -31,9 +32,12 @@ const cashierLogin: LoginResult = {
 
 const server = setupServer(...defaultHandlers);
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+// Requests still in flight when a test ends can toast afterwards: start each test with an empty toast list.
+beforeEach(() => toast.clear());
 afterEach(() => {
   server.resetHandlers();
   store.dispatch(logout());
+  toast.clear();
 });
 afterAll(() => server.close());
 

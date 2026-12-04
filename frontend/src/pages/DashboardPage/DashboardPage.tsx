@@ -1,8 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { Coins, Package, Trophy } from 'lucide-react';
-import { toApiError } from '@/lib/errors';
 import { formatDateTime, formatMoney } from '@/lib/format';
-import { toast } from '@/lib/toast';
 import { DashboardToolbar } from '@/features/reports/components/DashboardToolbar';
 import { RevenueTable } from '@/features/reports/components/RevenueTable';
 import { TopProductsPanel } from '@/features/reports/components/TopProductsPanel';
@@ -13,6 +11,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common/PageSt
 import { StatCard } from '@/components/common/StatCard';
 import { useDashboardPage } from './dashboard.context';
 import { DashboardProvider } from './DashboardProvider';
+import { showError } from '@/lib/feedback';
 
 // The charts bring in the Recharts library, so they load only when the dashboard is opened.
 const RevenueByOutletChart = lazy(() =>
@@ -56,7 +55,7 @@ function DashboardContent() {
     try {
       await refreshReports();
     } catch (error) {
-      toast.error(toApiError(error).message);
+      showError(error);
     } finally {
       setRefreshing(false);
     }

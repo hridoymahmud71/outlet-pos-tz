@@ -14,10 +14,13 @@ export const useAdjustStock = (outletSlug: string, product: { slug: string; name
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: StockChange) => adjustStock(outletSlug, product.slug, input),
-    onSuccess: (_, input) => {
+    onSuccess: (stock, input) => {
       void queryClient.invalidateQueries({ queryKey: inventoryKeys.outlet(outletSlug) });
       void queryClient.invalidateQueries({ queryKey: posKeys.outlet(outletSlug) });
       toast.success(input.change === undefined ? `Low-stock level of ${product.name} updated` : `Stock of ${product.name} updated`);
+      // Saved, but the result needs attention: the product is out of stock or at or below its low-stock level.
+      if (stock.quantity === 0) toast.warning(`${product.name} is now out of stock.`, { key: `low-${product.slug}` });
+      else if (stock.low_stock) toast.warning(`${product.name} is low: only ${stock.quantity} left.`, { key: `low-${product.slug}` });
     },
   });
 };

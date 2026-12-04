@@ -9,7 +9,9 @@ export interface LoginInput {
 export const login = async (input: LoginInput) =>
   (await api.post<ApiSuccess<LoginResult>>('/auth/login', input)).data.data;
 
-export const logout = () => api.post('/auth/logout');
+// Quiet: a sign-out that cannot reach the server still signs out here, and says so itself.
+export const logout = () => api.post('/auth/logout', undefined, { quiet: true });
 
 /** Who the token belongs to and what they may do right now (roles may have changed since login). */
-export const getProfile = async () => (await api.get<ApiSuccess<Profile>>('/auth/me')).data.data;
+// Quiet: if it fails the saved permissions are used, which needs no announcement.
+export const getProfile = async () => (await api.get<ApiSuccess<Profile>>('/auth/me', { quiet: true })).data.data;

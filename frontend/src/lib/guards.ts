@@ -1,5 +1,6 @@
 import { redirect } from '@tanstack/react-router';
 import { getProfile } from '@/features/auth/api';
+import { toast } from '@/lib/toast';
 import { store } from '@/store';
 import { setProfile } from '@/store/authSlice';
 import { hasAny } from './permissions';
@@ -34,7 +35,12 @@ export const refreshProfile = (): Promise<void> => {
   if (current && current.token === token) return current.done;
   const done = (async () => {
     try {
-      store.dispatch(setProfile(await getProfile()));
+      const before = [...store.getState().auth.permissions].sort().join(',');
+    const profile = await getProfile();
+    store.dispatch(setProfile(profile));
+    if ([...profile.permissions].sort().join(',') !== before) {
+      toast.info('Your access was updated by an administrator.', { key: 'access' });
+    }
     } catch {
       refreshing = null;
     }
