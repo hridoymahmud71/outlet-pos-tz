@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Outlet, useParams } from '@tanstack/react-router';
 import { ArrowLeft, Menu } from 'lucide-react';
 import { useNavItems } from '@/hooks/useNavItems';
@@ -20,6 +20,15 @@ interface Props {
 /** The frame around every console page: top bar, sidebar (a drawer on phones) and the page outlet. */
 export function ConsoleShell({ console: consoleName, title, navPrefix }: Props) {
   const [drawer, setDrawer] = useState(false);
+
+  // Dialogs and drawers are drawn straight into <body>, outside this frame, so they would miss the console's
+  // colours (green for the store, purple for head office). Putting the name on <body> as well lets them inherit it.
+  useEffect(() => {
+    document.body.dataset.console = consoleName;
+    return () => {
+      delete document.body.dataset.console;
+    };
+  }, [consoleName]);
   const params = useParams({ strict: false });
   const items = useNavItems(navPrefix);
 
