@@ -12,7 +12,25 @@ FROM deps AS build
 COPY tsconfig.json tsconfig.build.json ./
 COPY scripts ./scripts
 COPY src ./src
+# Type-check source and tests as part of the build (commented out on purpose: see "Tests in the pipeline" below).
+# RUN npm run typecheck
 RUN npm run build
+
+# ---- Tests in the pipeline (commented out on purpose) ---------------------------------------------------------------
+# The backend suite (Jest + supertest) runs against a REAL PostgreSQL and never mocks the database, so it cannot run
+# inside `docker build`, where no database exists. It runs as its own container next to a throwaway database: see the
+# commented "db-test" and "api-test" services in docker-compose.yml, started with `docker compose --profile test`.
+# Running it on every deploy adds minutes on the free tier, so in OUR deployments it is commented out to save time.
+# To switch it on, uncomment this stage and those two compose services:
+#
+# FROM deps AS test
+# COPY tsconfig.json tsconfig.build.json tsconfig.jest.json jest.config.js ./
+# COPY scripts ./scripts
+# COPY src ./src
+# COPY tests ./tests
+# COPY migrations ./migrations
+# # `npm test` drops and recreates the separate <DB_NAME>_e2e database, applies every migration, then runs Jest.
+# CMD ["npm", "test"]
 
 # ---- 3. runtime: production dependencies only, no compiler, no source
 FROM node:22-alpine AS runtime

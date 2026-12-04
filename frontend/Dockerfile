@@ -8,6 +8,15 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 
+# ---- Tests in the pipeline (commented out on purpose) ---------------------------------------------------------------
+# The whole frontend suite runs here with no database or browser: lint, then Vitest (unit + integration with a mocked
+# API). It passes on every merge to main, but running it inside every image build adds minutes to each deploy on the
+# free tier, so in OUR deployments these lines are commented out to save time. Uncomment them and the image build fails
+# whenever a test or a lint rule fails, which is how a CI pipeline would use this file. Same commands as locally:
+#   npm run lint   and   npm test
+# RUN npm run lint
+# RUN npm test
+
 # Vite reads these while building, so they end up inside the JavaScript bundle (public to every visitor):
 # never pass a secret here.
 #   VITE_API_BASE_URL  empty = call /api on the same origin (nginx proxies it, see nginx.conf.template).

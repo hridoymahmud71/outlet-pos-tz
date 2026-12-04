@@ -14,6 +14,8 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/v1/health
+    # Backend tests are not run during a deploy: they need a real PostgreSQL, so they live in docker-compose.yml
+    # (commented out there, with the reason) and run before merging, not on Render.
     # The free plan has no pre-deploy step, so migrations run right before the server starts.
     # They are idempotent: only pending ones are applied, each in its own transaction.
     dockerCommand: sh -c "node dist/scripts/runMigrations.js up && node dist/server.js"
@@ -57,6 +59,10 @@ services:
     branch: main
     rootDir: frontend
     buildCommand: npm ci && npm run build
+    # Tests in the pipeline (commented out on purpose): running lint and the whole Vitest suite before the build makes a
+    # deploy fail when a test fails, but costs minutes on every deploy, so in OUR deployments it stays off to save
+    # time. The suite passes before every merge to main. To switch it on, use this instead of the line above:
+    # buildCommand: npm ci && npm run lint && npm test && npm run build
     staticPublishPath: dist
     envVars:
       # Empty = same origin: /api is rewritten to the API below, so no CORS is involved.
