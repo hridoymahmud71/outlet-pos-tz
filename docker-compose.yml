@@ -1,0 +1,100 @@
+# OutletPOS, whole stack on one machine:  docker compose up --build
+# Needs a .env next to this file (copy .env.example). The web app is then at http://localhost:8080.
+#
+# Start order:  db (healthy) -> migrate (runs once, must succeed) -> api (healthy) -> web
+# Demo data is opt-in:  docker compose --profile seed run --rm seed
+
+name: outletpos
+
+x-api-environment: &api-environment
+  NODE_ENV: production
+  PORT: 4000
+  DB_HOST: db
+  DB_PORT: 5432
+  DB_NAME: ${DB_NAME:-db_techzu_test}
+  DB_USER: ${DB_USER:-postgres}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+  DB_SSL: "false"
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (at least 32 characters)}
+  JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+  BUSINESS_TZ: ${BUSINESS_TZ:-Asia/Dhaka}
+  # The web app proxies /api, so the browser sees one origin. Only listed here for a client served elsewhere.
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080}
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-db_techzu_test}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      # PostgreSQL 18 images keep data in a versioned folder below /var/lib/postgresql, so mount that parent.
+      - db-data:/var/lib/postgresql
+    ports:
+      # Loopback only, for pgAdmin. It does not clash with a native Postgres on 5432 or 5433.
+      - "127.0.0.1:${DB_PUBLISH_PORT:-5434}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  # Applies pending SQL migrations, then exits. The API waits for it to finish successfully.
+  migrate:
+    build: ./backend
+    image: outletpos-api
+    command: ["node", "dist/scripts/runMigrations.js", "up"]
+    environment: *api-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: ./backend
+    image: outletpos-api
+    restart: unless-stopped
+    environment: *api-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # Not published to the host: the browser reaches it through the web app's /api proxy.
+    expose:
+      - "4000"
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        # Empty = same origin: the nginx in this image forwards /api to the API.
+        VITE_API_BASE_URL: ""
+        # Demo only. When set, the login page lists the demo accounts. Public in the bundle, so never a real password.
+        VITE_DEMO_PASSWORD: ${VITE_DEMO_PASSWORD:-}
+    image: outletpos-web
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+  # Optional: demo outlets, staff, catalog and stock. Run on purpose, never on a normal start.
+  seed:
+    profiles: ["seed"]
+    image: outletpos-api
+    command: ["node", "dist/scripts/seedDemo.js"]
+    environment:
+      <<: *api-environment
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?Set DEMO_USER_PASSWORD in .env to seed demo users}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+volumes:
+  db-data:
