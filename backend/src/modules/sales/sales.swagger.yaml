@@ -94,11 +94,11 @@ paths:
           schema: { type: string, enum: [CASH, CARD] }
         - name: from
           in: query
-          description: First day, inclusive, counted in `tz` (default: the business time zone)
+          description: "First day, inclusive, counted in `tz` (default: the business time zone)"
           schema: { type: string, format: date }
         - name: to
           in: query
-          description: Last day, inclusive, counted in `tz` (default: the business time zone)
+          description: "Last day, inclusive, counted in `tz` (default: the business time zone)"
           schema: { type: string, format: date }
         - name: tz
           in: query
