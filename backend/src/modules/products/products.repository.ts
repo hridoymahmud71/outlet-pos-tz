@@ -1,6 +1,7 @@
 import { col, fn, Op, Transaction, WhereOptions } from 'sequelize';
 import { Product } from '../../models';
 import { PageParams } from '../../utils/pagination.utils';
+import { containsPattern, escapeLike } from '../../utils/like.utils';
 
 export interface ProductListFilter {
   search?: string;
@@ -33,10 +34,10 @@ class ProductsRepository {
     const where: WhereOptions = {};
     if (filter.statuses.length) Object.assign(where, { status: filter.statuses });
     if (filter.category) {
-      Object.assign(where, { category: { [Op.iLike]: filter.category } });
+      Object.assign(where, { category: { [Op.iLike]: escapeLike(filter.category) } });
     }
     if (filter.search) {
-      const like = { [Op.iLike]: `%${filter.search}%` };
+      const like = { [Op.iLike]: containsPattern(filter.search) };
       Object.assign(where, {
         [Op.or]: [{ name: like }, { sku: like }, { barcode: like }, { slug: like }],
       });
