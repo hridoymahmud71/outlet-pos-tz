@@ -18,7 +18,8 @@ services:
     # (commented out there, with the reason) and run before merging, not on Render.
     # The free plan has no pre-deploy step, so migrations run right before the server starts.
     # They are idempotent: only pending ones are applied, each in its own transaction.
-    dockerCommand: sh -c "node dist/scripts/runMigrations.js up && node dist/server.js"
+    # An npm script, not an inline `sh -c "..."`: Render passes the quotes through and the shell then fails with "not found" (exit 127).
+    dockerCommand: npm run start:render
     envVars:
       - key: NODE_ENV
         value: production

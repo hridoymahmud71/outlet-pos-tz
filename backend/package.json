@@ -8,6 +8,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "rimraf dist && tsc -p tsconfig.build.json && node scripts/copy-swagger.js",
     "start": "node dist/server.js",
+    "start:render": "node dist/scripts/runMigrations.js up && node dist/server.js",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.ts\"",
     "migrate:up": "tsx src/scripts/runMigrations.ts up",
