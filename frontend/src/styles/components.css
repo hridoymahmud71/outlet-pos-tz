@@ -1,0 +1,135 @@
+/* Named classes for anything that would need more than about 5 utilities inline. */
+
+@layer components {
+  .input {
+    @apply h-control w-full rounded-ui border border-border bg-surface px-3 text-sm text-foreground;
+    @apply placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ring;
+    @apply disabled:opacity-60;
+  }
+  /* The native calendar icon follows color-scheme; make it obviously clickable. */
+  .input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+  .input-invalid {
+    @apply border-danger;
+  }
+
+  .card {
+    @apply rounded-ui border border-border bg-surface;
+  }
+  .field-label {
+    @apply mb-1 block text-sm font-medium;
+  }
+  .field-error {
+    @apply mt-1 text-sm text-danger;
+  }
+  .page-title {
+    @apply text-xl font-semibold tracking-tight;
+  }
+}
+
+/* Console shell: top bar, sidebar (a drawer on phones), main area. */
+@layer components {
+  .shell-header {
+    @apply sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-surface/85 px-3 backdrop-blur md:px-5;
+  }
+  .shell-sidebar {
+    @apply fixed inset-y-0 left-0 top-16 z-20 hidden w-64 border-r border-border bg-surface md:block;
+  }
+  .shell-link {
+    @apply flex h-control items-center gap-3 rounded-ui px-3 text-sm font-medium text-muted;
+    @apply transition-colors hover:bg-surface-2 hover:text-foreground;
+  }
+  .shell-link-active {
+    @apply bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground;
+  }
+  .shell-main {
+    @apply mx-auto max-w-7xl p-4 md:ml-64 md:p-8;
+  }
+  .login-brand {
+    @apply relative hidden flex-col justify-between overflow-hidden p-10 text-white md:flex;
+    @apply bg-linear-to-br from-(--brand-from) to-(--brand-to);
+  }
+  .login-brand::before,
+  .login-brand::after {
+    content: '';
+    @apply absolute rounded-full bg-white/10;
+  }
+  .login-brand::before {
+    @apply -right-24 -top-24 size-96;
+  }
+  .login-brand::after {
+    @apply -bottom-32 -left-20 size-80;
+  }
+  .stat-card {
+    @apply rounded-ui border border-border bg-surface p-5 shadow-sm;
+  }
+
+  /* Point of sale */
+  .pos-grid {
+    @apply grid gap-3;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  }
+  .pos-tile {
+    @apply relative flex flex-col overflow-hidden rounded-ui border border-border bg-surface text-left shadow-sm;
+    @apply cursor-pointer transition duration-150 hover:-translate-y-0.5 hover:border-primary hover:shadow-md;
+    @apply focus-visible:outline-2 focus-visible:outline-ring;
+    @apply disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none;
+    @apply disabled:hover:translate-y-0 disabled:hover:border-border;
+  }
+  .pos-tile-image {
+    @apply relative block aspect-[4/3] w-full bg-surface-2;
+  }
+  .pos-tile-flags {
+    @apply pointer-events-none absolute inset-x-2 top-2 flex items-start gap-1;
+  }
+  .pos-tile-body {
+    @apply flex flex-1 flex-col gap-0.5 p-3;
+  }
+  .cart-line {
+    @apply flex items-start justify-between gap-3 border-b border-border py-3;
+  }
+  .stepper {
+    @apply inline-flex items-center gap-1;
+  }
+}
+
+/* Dialog, toast, badge, table. */
+@layer components {
+  .toaster {
+    @apply pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4;
+  }
+  .table-wrap {
+    @apply overflow-x-auto rounded-ui border border-border bg-surface;
+  }
+  .table {
+    @apply w-full text-left text-sm;
+  }
+  .table th {
+    @apply whitespace-nowrap border-b border-border bg-surface-2 px-3 py-2 font-medium text-muted;
+  }
+  .table td {
+    @apply border-b border-border px-3 py-2 align-middle;
+  }
+  .table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .toolbar {
+    @apply mb-4 flex flex-wrap items-end gap-3;
+  }
+}
+
+/* Button ripple (from Sera UI). */
+@keyframes ripple-effect {
+  from {
+    transform: scale(0);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+.animate-ripple {
+  animation: ripple-effect 0.7s ease-out forwards;
+}
