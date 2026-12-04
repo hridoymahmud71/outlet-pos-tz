@@ -1,149 +1,275 @@
-# OutletPOS — Future Plan (documented, not built)
-Scaling, architecture evolution, microservices and offline strategy for the assessment's architecture
-documentation (deliverables 3–5). It becomes `docs/ARCHITECTURE.md` in milestone M8.
+# OutletPOS: How It Grows
 
-## 1. Scaling plan (10 outlets, 100k tx/month)
-**Step 1 — load estimate (FINAL):** 100k/month ≈ 3,300/day ≈ 330/outlet/day ≈ 28/outlet/hour (12h day) ≈ 0.08 sales/s
-system-wide, peak ×20 ≈ 2/s. Rows/year: sales 1.2M, sale_items 3.6M, audit_logs ~6M. ~10 queries/sale → ~20 q/s at peak.
-Locks are per row (outlet counter, outlet+product stock), held ms, counter taken last → no contention at this load.
-Conclusion: current design + one Postgres + 1–2 API instances already handles it; scaling work = reliability,
-report speed as history grows, readiness for 100+ outlets.
-**Kafka position (FINAL):** Kafka distributes facts *after* commit (outbox → Kafka → reporting/audit/notifications/
-warehouse/offline-sync bursts); it never *decides* sales. Sale stays a short Postgres tx with row locks — immediate,
-correct answer at the counter, as the brief requires ("wrap in database transaction"). Kafka-first ordering
-(partition per outlet) only considered at flash-sale scale where async "processing…" is acceptable.
-**Step 2 — database scaling (FINAL), staged by trigger:**
-- Built now: indexes matching every query, constraints, short tx, per-row locks; `fillfactor=80` on outlet_inventory and
-  outlet_receipt_counters (frequent updates → HOT updates, less bloat); pg_stat_statements + EXPLAIN in review.
-- Production day 1: managed Postgres, primary + standby with automatic failover, PITR (WAL archiving) + daily snapshots,
-  tested restores; target RPO ≈ minutes, RTO < 15 min.
-- Trigger "2+ API instances / connections near max": PgBouncer (transaction pooling) in front of Postgres.
-- Trigger "reports/dashboards load the primary": read replica; Sequelize `replication {read, write}`; reports, audit,
-  sales lists → replica (seconds of lag OK); sale/void/stock writes + checks → primary only.
-- Trigger "tables in tens of millions of rows" (~years at 10 outlets, months at 100+): monthly RANGE partitions on
-  audit_logs first, then sales/sale_items (sale_items gets sales_date); partition pruning for date filters; uniqueness note:
-  partitioned UQ must include the partition key → receipt uniqueness kept by counter + UQ(outlet_id, receipt_no, sales_month).
-- Retention: detach old partitions → archive/warehouse; audit hot 13 months; daily summary kept forever (small).
-- Vertical scaling before anything distributed.
-- Far future (hundreds of outlets, thousands tx/s): shard by outlet_id (Citus or app routing) — every sale tx touches
-  one outlet only, so it shards cleanly; cross-outlet HQ reporting moves to the warehouse.
-**Step 3 — reporting performance (FINAL; summary table built now, user-confirmed; doc states it was built up front
-deliberately: nearly free from the event design, report cost independent of sales volume):**
-- Principle: reports must never slow the tills; read pre-aggregated data, not raw sale_items.
-- Built now: `outlet_daily_product_sales` read model (≈ outlets × products sold per day ≈ 1k rows/day ≈ 365k/yr vs
-  3.6M sale_items/yr), kept fresh within ms by the sale.completed/voided listener (recompute, idempotent), rebuild CLI,
-  BUSINESS_TZ days, COMPLETED only. Revenue by outlet = SUM(revenue) by outlet over date range; top 5 = window over
-  SUM(quantity) per outlet. Extra IX(sales_date) for cross-outlet ranges. Report endpoints validate max range (366 days).
-- **Built now (user decision): dashboard/report cache.** `CacheService` interface (get/set/del/delByTag/wrap) with an
-  in-memory implementation (`lru-cache`: TTL + max entries, bounded memory) selected by config; Redis implementation
-  later behind the same interface. Cached: revenue-by-outlet, top-products, outlet summary — key = report + params +
-  scope, tagged by outlet. TTL: ranges incl. today 60 s, past-only ranges 1 h. Eviction: sale.completed/voided listener
-  deletes that outlet's tags. Real data on demand: `?fresh=yes` bypasses + repopulates (UI "Refresh" button; rate-limited);
-  response meta `{cached, generated_at}` → UI shows "updated 20 s ago". Never cached: POS catalog/stock, sales list,
-  receipts, inventory (must be exact). Client side: TanStack Query staleTime 30 s + refetch on SSE events.
-- Stage 1 (scale): same cache moved to Redis; today's ranges TTL ~30 s (live dashboard
-  still refreshes via SSE), past-only ranges cached long (history is immutable; a late void triggers eviction via event).
-- Stage 2: reports, audit, exports on the read replica.
-- Stage 3: monthly rollup table fed the same way for year/multi-year views; large CSV exports as async jobs (queue →
-  file → download link).
-- Stage 4: CDC (Debezium) → Kafka → columnar warehouse (ClickHouse/BigQuery) for ad-hoc BI and long history; OLTP stays lean.
-- Trade-off stated: read model is eventually consistent (ms); receipts and sales list are always exact (primary).
-  Why listener-fed table over materialized views: incremental per outlet-day vs full periodic refresh + staleness.
-**Step 4 — infrastructure (FINAL):**
-- Now: docker-compose locally; free-tier deploy (Render API container + Neon Postgres + static frontend).
-- Production for 10 outlets: frontend on CDN; ≥2 stateless API containers behind a load balancer (HA + rolling deploys);
-  `/health` (liveness) + `/ready` (DB reachable); managed Postgres (step 2); region near outlets (e.g. Singapore/Mumbai).
-- Statelessness audit — in-process today, breaks with a 2nd instance: SSE client registry, permission cache, stream
-  tickets, rate-limit counters, EventEmitter (listeners run only on the instance that made the sale). Fix with **Redis**:
-  pub/sub fan-out for SSE + cache-invalidation broadcast, tickets in Redis with TTL, Redis rate-limit store. DB-writing
-  listeners (audit, summary) are fine on any instance. Trigger: second API instance.
-- CI/CD (GitHub Actions): lint, typecheck, tests with a Postgres service container (incl. concurrency suite), build +
-  push images, deploy; migrations as a separate release step (not on every boot), expand→migrate→contract for zero downtime.
-- Observability: pino JSON logs with request_id, user_id, outlet_id; Prometheus metrics (HTTP p95, checkout tx duration,
-  409 rate, DB pool usage, listener failures, replication lag); OpenTelemetry traces; Grafana dashboards; alerts
-  (checkout p95 > 500 ms, 5xx rate, lag, disk).
-- Security: TLS everywhere, edge rate limiting/WAF, secrets manager + JWT secret rotation, least-privilege DB roles
-  (app user without DDL, separate migration user), encrypted backups.
-- Growth (100+ outlets): container orchestration (ECS/Kubernetes) with autoscaling on latency/CPU; separate **worker**
-  process for event listeners (outbox → Kafka consumers) so API pods only serve HTTP; managed Kafka; multi-AZ.
-- Cost note: 10 outlets fit on a small managed DB + 2 small containers + small Redis.
-**Real-time (FINAL):** SSE only (M5b, nice-to-have); fallback = TanStack Query 30 s polling + Refresh button.
-No Socket.IO, no stored notification centre (future evolution). WebSockets appear only in the offline POS↔display hub (docs).
-**Step 5 — architectural evolution (FINAL):**
-- Phase 1 (built): **modular monolith** — modules own their tables (identity: users/roles/permissions/user_tokens;
-  catalog: products/outlet_products; store-ops: outlet_inventory/counters/sales/sale_items; reporting: daily summary;
-  audit: audit_logs; outlets: outlets). Rule: a module never queries another module's tables — calls its service or
-  reacts to its events. Known shortcut stated honestly: reporting recompute reads sales tables (OK in one DB; when
-  extracted it builds from event payloads). Versioned, Kafka-shaped event envelope from day 1.
-- Phase 2 (trigger: lost events unacceptable / 2nd instance): **transactional outbox** table written in the same tx;
-  relay publishes to the bus; listeners move to a separate **worker** process.
-- Phase 3 (trigger: multiple consumers/teams): outbox relay → **Kafka**; listeners become consumer groups with
-  idempotency by event_id; schema registry / versioned contracts.
-- Phase 4 (trigger: team or scaling boundaries): **strangler-fig extraction** behind an API gateway — Reporting first
-  (read-heavy, already event-fed), then Notification/Audit, Identity (security boundary, SSO), Catalog; Store Operations
-  (sales + inventory) last and together. Details in the Microservices section.
-- Phase 5: **offline-first edge** — PWA POS + outlet hub syncing through a sync API (Offline section).
-- Each phase is reversible and driven by measured triggers, not by fashion.
-## 2. Microservices (FINAL)
-| service | owns | why separate |
+> **Status: draft for discussion.** Written to answer the architecture questions in the assessment brief. It becomes
+> `docs/ARCHITECTURE.md` (and a PDF) once the open questions at the end are settled.
+> Nothing here is built unless the "What we have today" section says so.
+
+## 1. What the brief asks, and where it is answered
+
+| The brief asks | Section |
+|---|---|
+| How does the design evolve for **10 outlets and 100,000 transactions a month**? Database, reporting, infrastructure, architecture | 3 and 4 |
+| How could it become **microservices**? What separates, and why | 5 |
+| How does an **offline POS** sync sales to HQ when the internet returns? | 6a |
+| How do the **POS and KDS** keep working together while offline? | 6b |
+
+The brief says the build does not need to support this scale; it asks us to explain how it *could*. So each part below has the
+same three beats: **what we have today**, **what it becomes**, and **the signal that tells us to change**. We only change when the
+signal appears, never because a tool is fashionable.
+
+## 2. What we have today
+
+OutletPOS is a **modular monolith**: one Express API, one PostgreSQL database, one React app, split into modules (auth, outlets,
+catalog, inventory, sales, reports, audit) that never read each other's tables.
+
+| Piece | How it works today | Where it will strain |
 |---|---|---|
-| Org & Identity | outlets, users, roles, permissions, tokens | security boundary, used by all, SSO later; switch JWT to RS256 so services verify tokens locally |
-| Catalog & Pricing | products, outlet assignments, overrides, status | read-heavy, cacheable, merchandising team owns it |
-| Store Operations | inventory, receipt counters, sales, sale items, voids | the critical path: one DB transaction, strictest SLA, shardable by outlet_id |
-| Reporting | daily/monthly read models (→ warehouse) | read-heavy, different storage, its failure never touches tills |
-| Audit | append-only audit store | compliance, write-only consumer of all events |
-| Realtime & Notification | SSE/WebSocket fan-out, email/SMS | long-lived connections scale differently |
-| Sync (offline) | offline batch ingestion, idempotency | burst traffic on reconnect, feeds Store Operations |
-- Sale path has **no synchronous calls to other services**: Store Ops keeps a local projection of sellable products +
-  prices (fed by catalog events) and reads permissions from the token → tills keep selling even if Catalog/Reporting are down.
-- Communication: REST via API gateway only where an immediate answer is needed; everything else async via Kafka
-  (outbox per service, consumers idempotent by event_id, versioned schemas). DB per service.
-- Why sales + inventory stay together: splitting needs a saga (reserve stock → confirm sale → release on failure) and
-  makes checkout slower and harder to keep correct; described as the forced-split fallback only.
-- Cross-cutting: API gateway (routing, token check, rate limit), service discovery (k8s), distributed tracing (OTel).
-- Why not now: 10 outlets, one small team → operational cost (deploys, debugging, data duplication) outweighs benefits;
-  modular monolith keeps the same boundaries so extraction is mechanical (strangler-fig, Reporting first).
-## 3. Offline POS (FINAL)
-**Policy: offline-first at store level (doc target; the assessment build itself is online-first, server authoritative).**
-Every sale is written locally first (till → store hub over LAN, or till's own IndexedDB if hub unreachable) and synced to
-HQ in the background even when online → one code path, checkout never waits on the internet, no risky
-"switch to offline" moment. Hub = store's local source of truth; HQ = company-wide source of truth.
-Local DBs: till (PWA) = IndexedDB via **Dexie** (RxDB if built-in replication wanted; SQLite-WASM/OPFS alternative);
-native/Electron till = SQLite; **hub = SQLite (WAL mode)**. Stored locally: catalog snapshot + version, stock view,
-sales outbox, receipts, held carts, sync cursor.
-Sync rules: push (outbox, idempotent by client_sale_id) + pull (catalog/price deltas by version cursor);
-**sync operations, not states** — stock changes travel as deltas ("−2"), never "quantity = 5", so concurrent changes merge;
-sales are append-only (no conflicts); products/prices/status: HQ wins (read-only locally); held carts stay local.
-a. Sync to HQ:
-- POS = installable PWA: service worker caches the app; IndexedDB (Dexie) holds catalog snapshot (sellable products,
-  prices, outlet stock, version), session + permissions snapshot, and an **outbox** of offline sales.
-- Offline auth: registered terminal (terminal_id + device token); cached session valid ≤ 12 h; cashier switch by local PIN.
-- Offline sale: `client_sale_id` (UUID = idempotency key), terminal_id, device time, lines with snapshot prices; local
-  snapshot stock decremented (same terminal can't oversell; cross-terminal can). Payment: cash, or card terminal's own
-  offline approval — risk stated.
-- Receipt numbers offline: preferred = outlet hub keeps issuing the outlet's sequence over LAN (see b), server counter
-  fast-forwarded on sync; fallback (hub down) = terminal-scoped offline receipt `GUL-T02-OFF-000123`, official number
-  assigned at sync, both stored. Alternative noted: per-terminal pre-reserved number blocks.
-- Sync: on reconnect flush outbox oldest-first in batches → `POST /outlets/:outletSlug/sync/sales`; per sale idempotent on
-  UQ(client_sale_id); processed like an online sale except **sales are facts** (goods already left): stock deducted with
-  clamp at 0, shortage written to `stock_discrepancies` for manager reconciliation; price differences vs current price
-  flagged, charged price kept; `source=OFFLINE`, `occurred_at` (device) + `received_at` (server). Response per sale:
-  accepted / duplicate / flagged → client clears outbox entries. Exponential backoff, Background Sync API; then pull
-  catalog delta (updated since version).
-- Doc-only schema: terminals, stock_discrepancies; sales.source, client_sale_id UQ, terminal_id, occurred_at,
-  received_at, offline_receipt_code.
-- Policy: max offline duration, offline banner on POS, manager report of flagged items.
-b. POS ↔ KDS / in-store displays while offline (retail: stockroom pick display, customer-facing display, other tills):
-- **Outlet edge hub** on the store LAN (mini PC / Raspberry Pi / designated till): WebSocket (or MQTT) broker + SQLite;
-  discovered via mDNS (`outletpos-hub.local`) or fixed IP; works with no internet.
-- Two-way messages (why WebSocket here, unlike SSE): POS → `pick.requested` / `order.created`; display → `pick.accepted`,
-  `pick.ready` acks back; every message has an id + per-outlet sequence; hub persists them so reconnecting devices
-  replay what they missed.
-- Hub is also the outlet's offline authority: issues receipt numbers, keeps a shared stock view across tills (prevents
-  cross-till overselling), and is the single ordered uplink that syncs to HQ when internet returns.
-- Failure modes: hub down → each POS runs standalone with its own outbox + terminal receipts, displays fall back to
-  printed pick tickets; LAN down → standalone. Devices authenticate to the hub with device tokens.
-## 4. Future evolution
-Size/colour variants, recipe-style composite stock, multi-outlet users, server-side parked
-orders, payment gateway lifecycle, partial refunds, stock movements ledger.
+| **A sale** | One short database transaction: price the lines on the server, take stock, take the next receipt number, save. Any failure rolls everything back. | Nothing at this size. |
+| **No negative stock** | One conditional update (`quantity >= wanted`); zero rows changed means a 409. Rows are locked in a fixed order, so two tills cannot deadlock. | Only a single hot product at flash-sale volumes. |
+| **Receipt numbers** | One counter row per outlet, taken last in the transaction. Numbers are gapless and sequential per outlet. | The counter serialises sales *within one outlet*: fine for a till, a limit for thousands of sales a second in one shop. |
+| **Retries** | The till sends an `Idempotency-Key`; a repeat returns the original sale and never charges twice. | None. This is also what makes offline sync safe later. |
+| **Reports** | A small read table (`outlet_daily_product_sales`) kept fresh by sale events, so a report never scans raw sales. Plus an in-memory cache with short lifetimes. | The cache lives inside one API process. |
+| **Events** | An in-process event bus: sales publish after commit; audit, reports and low-stock listeners react. A broken listener cannot undo a sale. | If the process dies mid-listener, that event is lost. |
+| **Audit log** | Every business action writes one append-only line through the same events. | Grows steadily; needs partitioning in time. |
+| **Protection** | Rate limits per IP, request ids and one JSON log line per request, validated input, permission checks on every route. | The limit counters live in one process. |
+| **Running it** | Docker images for API and web, a compose file, a Render + Neon blueprint, migrations applied at start. | One API instance on free tiers. |
+| **Indexes** | Every list, filter and search has one; trigram indexes for text search; `fillfactor 80` on the two tables updated on every sale. | Re-check with `EXPLAIN` as data grows. |
 
+The honest short version: **everything that is hard to change later is already right** (transactions, constraints, ids, idempotency,
+events, module boundaries). What is missing is mostly operations: a second instance, backups and a replica, a message broker.
+
+## 3. The numbers
+
+| | |
+|---|---|
+| 100,000 sales a month | about 3,300 a day |
+| spread over 10 outlets | about 330 per outlet per day, about 28 per outlet per hour |
+| across the whole system | about **0.08 sales per second** |
+| a busy peak, 20 times the average | about **2 sales per second** |
+| rows per year | sales 1.2 million, sale lines about 3.6 million, audit lines about 1.6 million (the demo data produced 1.3 audit lines per sale) |
+
+Two sales a second is small for PostgreSQL. A sale is about ten queries, so the peak is roughly 20 queries a second, and locks are per
+row and held for milliseconds. **The current design already handles 10 outlets and 100,000 transactions a month on one database and one
+or two API instances.** The work to grow is about reliability, report speed as history piles up, and readiness for 100 or more outlets.
+
+## 4. The scaling plan
+
+### a. Database
+
+Think of it as a ladder. Take the next rung only when its signal shows.
+
+| Rung | What to do | Signal |
+|---|---|---|
+| **Now** | One PostgreSQL; indexes for every query; constraints; short transactions; row locks. | |
+| **Day one in production** | Managed Postgres with automatic backups, point-in-time recovery, a standby for failover, and a restore drill. Target: lose at most minutes of data, be back in under 15 minutes. | Going live. |
+| **More API instances** | A connection pooler (PgBouncer) in front of the database. | Connections near the limit. |
+| **Reports load the main database** | A read replica for reports, audit and sales lists. Selling and stock changes stay on the primary. A few seconds of lag is fine for a report. | Dashboards slow down tills. |
+| **Tables reach tens of millions of rows** | Monthly partitions, audit log first, then sales. Old partitions are archived. Dashboards keep reading the small summary table. | Years at 10 outlets, months at 100. |
+| **Hundreds of outlets** | Shard by outlet. Every sale touches exactly one outlet, so it splits cleanly. HQ reports come from a warehouse. | Thousands of sales a second. |
+
+Bigger hardware comes before any distributed trick.
+
+### b. Reporting performance
+
+Principle: **reports must never slow the tills**, so they read pre-added-up data, not raw sales.
+
+| Stage | What | Signal |
+|---|---|---|
+| **Now** | The daily summary table (about 1,000 rows a day, against about 10,000 raw sale lines) updated within milliseconds of each sale; an in-process cache (60 seconds for ranges that include today, one hour for finished days, cleared when a sale or void happens); a `fresh=yes` option that recomputes at once. | |
+| **Next** | Move the cache to **Redis** so every API instance shares it and a sale clears the right entries for all of them. | A second API instance. |
+| **Then** | Run report queries on the read replica. Add a monthly summary table for year views. Make big CSV exports background jobs that produce a download link. | Long date ranges feel slow. |
+| **Later** | Stream changes to a columnar warehouse (ClickHouse or BigQuery) for ad-hoc analysis and long history. | Analysts need freedom the app should not give. |
+
+Trade-off, stated plainly: report numbers can be a few milliseconds behind. Receipts, the sales list and stock are always exact.
+
+### c. Infrastructure
+
+| | Today | For 10 outlets |
+|---|---|---|
+| **Web app** | Static site on Render | Static files behind a CDN |
+| **API** | One container | **Two or more** identical containers behind a load balancer, so a deploy or a crash does not stop sales |
+| **Database** | Neon free tier | Managed Postgres (section 4a), close to the outlets (for example Singapore or Mumbai) |
+| **Health** | `/api/v1/health` checks the database | A separate "alive" and "ready" check for the balancer |
+| **Delivery** | Tests run locally before merging; Docker build on deploy | CI runs lint, types and all tests (backend against a real Postgres); migrations are their own release step, with expand, migrate, contract for zero downtime |
+| **Watching it** | One JSON log line per request with an id | Metrics (latency, errors, checkout time, pool use, replica lag), tracing, and alerts on slow checkout and 5xx |
+| **Security** | Rate limits, helmet, validated input, hashed passwords, revocable tokens | TLS everywhere, an edge firewall, a secrets manager with key rotation, a database user that cannot change the schema |
+
+**One thing to fix before a second API instance.** Four things live inside the API process today, and a second instance would see
+different copies of each:
+
+1. the report cache,
+2. the permission cache,
+3. the rate-limit counters,
+4. the in-process event bus (listeners only run on the instance that made the sale).
+
+Redis fixes the first three. The fourth is the **outbox** in section 4d. Anything that writes to the database (audit, summaries) is
+already safe on any instance.
+
+### d. How the architecture evolves
+
+```
+Phase 1  modular monolith (today)
+   ↓  signal: lost events matter, or a second instance
+Phase 2  transactional outbox + a separate worker process
+   ↓  signal: several consumers or teams
+Phase 3  outbox publishes to a message broker; listeners become consumers
+   ↓  signal: team or scaling boundaries
+Phase 4  extract services one at a time (reporting first)
+   ↓  signal: unreliable store networks
+Phase 5  offline-first store edge
+```
+
+- **Phase 1, today.** Modules own their tables and talk through services or events. Events already carry the shape a broker needs
+  (id, type, version, time), so nothing is rewritten later.
+- **Phase 2.** Each sale also writes its events to an `outbox` table *in the same transaction*. A relay publishes them, and listeners
+  move to a worker process. After this, no event is lost if a process dies, and API containers only serve requests.
+- **Phase 3.** The relay publishes to a broker. Listeners become consumers that ignore an event id they have seen. Which broker is an open
+  question (see the end).
+- **Phase 4.** Extract along existing seams (section 5).
+- **Phase 5.** Offline-first (section 6).
+
+## 5. Microservices
+
+**Candidates**, each with the reason it is worth separating:
+
+| Service | Owns | Why separate |
+|---|---|---|
+| **Identity & Outlets** | users, roles, permissions, outlets, tokens | It is a security boundary used by everyone. Sign tokens with a key pair (RS256) so other services verify them without calling it. |
+| **Catalog & Pricing** | products, outlet assignments, price overrides, status | Read-heavy and cacheable. A merchandising team owns it. |
+| **Store Operations** | stock, receipt counters, sales, sale lines, voids | The critical path with the strictest speed and correctness needs. Shardable by outlet. |
+| **Reporting** | summary tables, later the warehouse | Read-heavy with different storage. If it fails, tills are unaffected. |
+| **Audit** | append-only history | A compliance store that only listens. |
+| **Notifications & live updates** | live screen updates, email, SMS | Long-lived connections scale differently. |
+| **Sync (offline)** | ingestion of offline sales | Bursts when many tills reconnect. Feeds Store Operations. |
+
+**The order** follows the seams that already exist: Reporting first (read-heavy, already fed by events), then Audit and Notifications, then
+Identity, then Catalog. **Store Operations goes last, and stock and sales stay together.**
+
+**Why sales and stock are not split.** A sale must take stock and the receipt number atomically. Splitting them forces a multi-step
+"reserve, confirm, release" flow, which makes checkout slower and harder to keep correct. We describe it only as the fallback if a
+split is ever forced.
+
+**The sale path makes no calls to other services.** Store Operations keeps its own copy of sellable products and prices, updated from
+catalog events, and reads permissions from the token. So tills keep selling when Catalog or Reporting is down.
+
+**How they talk:** a request-response call through a gateway only when an answer is needed immediately; everything else is an event
+with its own outbox. Each service has its own database.
+
+**Why not now:** 10 outlets and one small team. Separate deployments, debugging across services and duplicated data cost more than they
+return. The modular monolith keeps the same boundaries, so extraction later is mechanical (the strangler-fig approach: build the new
+service beside the old code, move traffic across, delete the old code).
+
+## 6. Offline POS
+
+**Policy: offline-first at the store.** The assessment build is online-first with the server as the authority; this is the target design.
+Every sale is saved locally first and synced to HQ in the background, even when the internet is fine. That means **one code path**: checkout
+never waits for the internet, and there is no risky moment of "switching to offline mode".
+
+### a. Syncing sales to HQ when the internet returns
+
+**What a till stores locally (a PWA with IndexedDB):** a snapshot of sellable products and prices with a version number, current stock, a
+cached session (valid up to 12 hours) with its permissions, and an **outbox** of unsent sales.
+
+**One offline sale carries:** a `client_sale_id` (a UUID, which doubles as the idempotency key), the terminal id, the device time, and the
+lines with the prices the till used.
+
+**On reconnect:**
+
+1. The till sends its outbox oldest first, in batches, to `POST /outlets/:slug/sync/sales`.
+2. The server treats each sale like an online one, with two differences: **a sale that already happened is a fact**, so stock is
+   reduced but never below zero, and any shortfall is recorded for a manager to reconcile; a price that differs from today's is flagged
+   but the charged price is kept.
+3. Each sale is answered *accepted*, *duplicate* or *flagged*, and the till clears it from the outbox. Duplicates are harmless because of
+   the idempotency key.
+4. Failures retry with growing delays. Then the till pulls the catalog changes since its version number.
+
+**Conflict rules:**
+
+- Sales are append-only, so they cannot conflict.
+- Stock changes travel as **changes** ("minus 2"), never as a state ("quantity is 5"), so changes from different tills add up correctly.
+- Products, prices and status: **HQ wins**; the till treats them as read-only.
+- Held carts never leave the till.
+
+**Receipt numbers offline.** Numbers must stay sequential per outlet. The store hub (section 6b) keeps issuing the outlet's numbers over the
+store network. If the hub is unreachable, the till uses a labelled temporary number (for example `GUL-T02-OFF-000123`), and HQ assigns the
+official number when it syncs. Both are kept.
+
+**Security:** each terminal is registered and has a device token; the cashier switches users with a local PIN.
+
+**Risks stated honestly:** two tills can sell the last item at the same moment while offline (the discrepancy report handles it); a card
+payment approved offline by the card terminal can later be declined (a policy decision, see the questions).
+
+### b. POS and KDS working together while offline
+
+In this clothing-retail version, the "KDS" is whatever in-store screen consumes orders: a **stockroom pick display**, a **customer-facing
+display**, or another till. (In the F&B original it is the kitchen display.)
+
+**Store hub.** A small always-on computer on the store's local network (a mini PC, a Raspberry Pi, or a designated till) runs a message
+broker and a small local database (SQLite). Devices find it automatically on the local network, so it needs no internet.
+
+- **Two-way messages.** The POS sends `pick.requested`; the display answers `pick.accepted` and `pick.ready`. This needs a two-way channel
+  (WebSocket), unlike the one-way live updates the web app uses.
+- **Nothing is lost.** Every message has an id and a per-outlet sequence number, and the hub stores them. A device that reconnects asks for
+  everything after its last number.
+- **The hub is also the store's authority while offline.** It issues receipt numbers, keeps one shared stock view across tills (which stops
+  most overselling), and is the single, ordered uplink to HQ when the internet returns.
+
+**If something fails:**
+
+| Failure | What happens |
+|---|---|
+| Hub down | Each till works alone with its own outbox and temporary receipt numbers; displays fall back to printed pick tickets. |
+| Store network down | The same: tills work standalone. |
+| Internet down | Nothing changes in the store. Everything queues and syncs later. |
+
+## 7. The ladder in one table
+
+| | **10 outlets, 100k a month** (the brief) | **100 outlets** | **1,000+ outlets** |
+|---|---|---|---|
+| **Sales rate** | about 2 a second at peak | about 20 a second | hundreds a second |
+| **Database** | managed Postgres, standby, backups, replica when needed | replica, PgBouncer, partitions | shard by outlet, warehouse for HQ |
+| **API** | 2 containers behind a load balancer | autoscaling containers, separate workers | orchestrated services, per region |
+| **Events** | outbox and worker | message broker | broker per domain |
+| **Reports** | summary table, shared cache | replica, monthly rollups | warehouse |
+| **Shape** | modular monolith | monolith plus extracted Reporting | several services, Store Operations last |
+| **Offline** | online-first | store hub and offline sync | offline-first everywhere |
+
+## 8. What we deliberately do not do
+
+- **Not a message broker, microservices or sharding today.** The load does not justify them; the plan shows how to get there without a rewrite.
+- **No live push notification centre.** Live screen updates are a nice-to-have; polling plus a "refresh" button is the fallback.
+- **Not variants, composite stock, multi-outlet users, partial refunds or a stock ledger.** Documented as future evolution only.
+
+---
+
+## Open questions and confusions (remove before the PDF)
+
+**About the document**
+1. **One document or two?** The brief wants a single "Architecture Documentation" with the ERD, scaling plan, microservices and offline. Should this
+   file stay the scaling and offline part, with the ERD and a short architecture summary added when `docs/ARCHITECTURE.md` is assembled, or should
+   it become the whole thing?
+2. **Diagrams.** Plain text and tables travel to PDF easily. A proper diagram (phases, the offline flow, the store hub) is much clearer to a reviewer, but
+   needs a drawing tool or Mermaid with a render step. Do you want 2 or 3 diagrams, and if so, from Mermaid, or drawn by hand?
+3. **Length.** This is about 250 lines. Is that the right size for a reviewer, or should the sections get shorter, with detail moved to an appendix?
+
+**About the technical choices** (you asked to be consulted)
+4. **Message broker.** Kafka, or something lighter: Postgres outbox and a worker only, a managed queue (SQS or Google Pub/Sub), or Redis streams? Kafka
+   signals ambition; the lighter ones fit 10 outlets better. The old plan said Kafka. Which story do you want to tell?
+5. **Redis.** I propose it as the answer to the second API instance (cache, rate limits, permission cache). Agree, or would you rather avoid adding another
+   moving part for 10 outlets?
+6. **Read replica versus a bigger database.** I put the replica at "dashboards load the primary". Fine, or would you rather say "bigger server first"?
+7. **Offline receipt numbers.** Three options: (a) the store hub issues them (my pick), (b) each till gets a pre-reserved block of numbers, (c) temporary
+   numbers renamed at sync. Which do you want as the main story?
+8. **Card payments offline.** Allow them (the terminal approves offline, with a decline risk), or accept cash only while offline?
+9. **Overselling offline.** Policy now: an offline sale is a fact, stock is clamped at zero, and the shortfall goes to a manager. That differs from
+   the online rule (reject at zero). Confirm that difference is acceptable to explain.
+
+**About what we built vs what the plan says**
+10. **Time zone.** Day boundaries use one business time zone for the whole company. If outlets sit in other countries, the time zone moves onto each
+    outlet. Mention it as a growth note?
+11. **Data retention.** Receipts and audit lines for how long (a legal requirement in some countries)? I assumed audit hot for 13 months, then archived. Is
+    that the right number to state?
+12. **The old plan said some things were built that are not**: a live-updates channel (SSE) and a separate "ready" health check. I have written them as future.
+    Is that how you want them presented?
+13. **Cost.** Do you want a rough monthly cost table for the 10-outlet setup (database, two containers, Redis, CDN)? It reads well to a reviewer but I would be estimating
+    cloud prices from memory.
