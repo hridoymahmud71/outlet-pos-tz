@@ -1,9 +1,5 @@
 # OutletPOS: How It Grows
 
-> **Status: draft for discussion.** Written to answer the architecture questions in the assessment brief. It becomes
-> `docs/ARCHITECTURE.md` (and a PDF) once the open questions at the end are settled.
-> Nothing here is built unless the "What we have today" section says so.
-
 ## 1. What the brief asks, and where it is answered
 
 | The brief asks | Section |
