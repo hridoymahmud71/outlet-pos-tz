@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { applyApiError } from '@/lib/forms';
+import type { Scope } from '@/lib/scope';
 import type { StaffUser } from '@/types/api';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -7,23 +8,24 @@ import { useSetUserRoles } from '../hooks';
 import { RolePicker } from './RolePicker';
 
 interface Props {
+  scope: Scope;
   /** The user whose roles are being changed; null while the dialog is closed. */
   user: StaffUser | null;
   onClose: () => void;
 }
 
-export function UserRolesDialog({ user, onClose }: Props) {
+export function UserRolesDialog({ scope, user, onClose }: Props) {
   return (
     <Modal isOpen={!!user} title={user ? `Roles for ${user.name}` : 'Roles'} onClose={onClose}>
-      {user && <RolesForm user={user} onClose={onClose} />}
+      {user && <RolesForm scope={scope} user={user} onClose={onClose} />}
     </Modal>
   );
 }
 
-function RolesForm({ user, onClose }: { user: StaffUser; onClose: () => void }) {
+function RolesForm({ scope, user, onClose }: { scope: Scope; user: StaffUser; onClose: () => void }) {
   const [selected, setSelected] = useState(() => user.roles.map((role) => role.slug));
   const [formError, setFormError] = useState<string | null>(null);
-  const save = useSetUserRoles(user.username);
+  const save = useSetUserRoles(scope, user.username);
 
   const submit = () =>
     save.mutate(selected, {
@@ -38,7 +40,7 @@ function RolesForm({ user, onClose }: { user: StaffUser; onClose: () => void }) 
           {formError}
         </p>
       )}
-      <RolePicker value={selected} onChange={setSelected} />
+      <RolePicker scope={scope} value={selected} onChange={setSelected} />
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="outline" onClick={onClose}>
           Cancel

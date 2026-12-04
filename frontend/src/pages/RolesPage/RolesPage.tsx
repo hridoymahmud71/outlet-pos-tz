@@ -3,6 +3,7 @@ import { DeleteRoleDialog } from '@/features/roles/components/DeleteRoleDialog';
 import { RoleFormDialog } from '@/features/roles/components/RoleFormDialog';
 import { RolesList } from '@/features/roles/components/RolesList';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { HQ_SCOPE } from '@/lib/scope';
 import { Button } from '@/components/ui/Button';
 import { useRolesPage } from './roles.context';
 import { RolesProvider } from './RolesProvider';
@@ -27,13 +28,14 @@ function RolesPageContent() {
           <Plus className="size-4" /> New role
         </Button>
       </div>
-      <RolesList onOpen={openRole} onDelete={openDelete} />
+      <RolesList scope={HQ_SCOPE} onOpen={openRole} onDelete={openDelete} />
       <RoleFormDialog
+        scope={HQ_SCOPE}
         open={dialog.kind === 'create' || dialog.kind === 'open'}
         role={dialog.kind === 'open' ? dialog.role : undefined}
         onClose={closeDialog}
       />
-      <DeleteRoleDialog role={dialog.kind === 'delete' ? dialog.role : null} onClose={closeDialog} />
+      <DeleteRoleDialog scope={HQ_SCOPE} role={dialog.kind === 'delete' ? dialog.role : null} onClose={closeDialog} />
     </div>
   );
 }

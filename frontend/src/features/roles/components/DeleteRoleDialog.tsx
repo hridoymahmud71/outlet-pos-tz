@@ -1,4 +1,5 @@
 import { toApiError } from '@/lib/errors';
+import type { Scope } from '@/lib/scope';
 import { toast } from '@/lib/toast';
 import type { Role } from '@/types/api';
 import { Button } from '@/components/ui/Button';
@@ -6,21 +7,22 @@ import { Modal } from '@/components/ui/Modal';
 import { useDeleteRole } from '../hooks';
 
 interface Props {
+  scope: Scope;
   /** The role being deleted; the dialog is closed when null. */
   role: Role | null;
   onClose: () => void;
 }
 
-export function DeleteRoleDialog({ role, onClose }: Props) {
+export function DeleteRoleDialog({ scope, role, onClose }: Props) {
   return (
     <Modal isOpen={!!role} title={role ? `Delete ${role.name}?` : ''} onClose={onClose}>
-      {role && <DeleteForm role={role} onClose={onClose} />}
+      {role && <DeleteForm scope={scope} role={role} onClose={onClose} />}
     </Modal>
   );
 }
 
-function DeleteForm({ role, onClose }: { role: Role; onClose: () => void }) {
-  const remove = useDeleteRole();
+function DeleteForm({ scope, role, onClose }: { scope: Scope; role: Role; onClose: () => void }) {
+  const remove = useDeleteRole(scope);
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">

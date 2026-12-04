@@ -3,6 +3,7 @@ import { Users } from 'lucide-react';
 import { userListQuery } from '@/features/users/queries';
 import { userSearchSchema } from '@/features/users/schemas';
 import { requirePermission } from '@/lib/guards';
+import { HQ_SCOPE } from '@/lib/scope';
 import { PERM } from '@/lib/permissions';
 import { queryClient } from '@/lib/queryClient';
 import { UsersPage } from '@/pages/UsersPage/UsersPage';
@@ -15,7 +16,7 @@ export const Route = createFileRoute('/_authed/hq/users/')({
   beforeLoad: () => requirePermission(PERM.HQ_USERS_MANAGE),
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) => {
-    void queryClient.prefetchQuery(userListQuery({ ...deps, limit: PAGE_SIZE }));
+    void queryClient.prefetchQuery(userListQuery(HQ_SCOPE, { ...deps, limit: PAGE_SIZE }));
   },
   component: UsersPage,
 });

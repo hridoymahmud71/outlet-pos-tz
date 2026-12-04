@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { usersPath, type Scope } from '@/lib/scope';
 import type { ApiSuccess, StaffUser } from '@/types/api';
 
 export interface UserListParams {
@@ -23,19 +24,20 @@ export interface UpdateUserInput {
   is_active?: boolean;
 }
 
-export const listHqUsers = async (params: UserListParams) => {
-  const res = await api.get<ApiSuccess<StaffUser[]>>('/hq/users', { params });
+/** Users of head office or of one outlet, depending on the scope. */
+export const listUsers = async (scope: Scope, params: UserListParams) => {
+  const res = await api.get<ApiSuccess<StaffUser[]>>(usersPath(scope), { params });
   return { items: res.data.data, meta: res.data.meta! };
 };
 
-export const getHqUser = async (username: string) =>
-  (await api.get<ApiSuccess<StaffUser>>(`/hq/users/${username}`)).data.data;
+export const getUser = async (scope: Scope, username: string) =>
+  (await api.get<ApiSuccess<StaffUser>>(`${usersPath(scope)}/${username}`)).data.data;
 
-export const createHqUser = async (input: CreateUserInput) =>
-  (await api.post<ApiSuccess<StaffUser>>('/hq/users', input)).data.data;
+export const createUser = async (scope: Scope, input: CreateUserInput) =>
+  (await api.post<ApiSuccess<StaffUser>>(usersPath(scope), input)).data.data;
 
-export const updateHqUser = async (username: string, input: UpdateUserInput) =>
-  (await api.patch<ApiSuccess<StaffUser>>(`/hq/users/${username}`, input)).data.data;
+export const updateUser = async (scope: Scope, username: string, input: UpdateUserInput) =>
+  (await api.patch<ApiSuccess<StaffUser>>(`${usersPath(scope)}/${username}`, input)).data.data;
 
-export const setHqUserRoles = async (username: string, roleSlugs: string[]) =>
-  (await api.put<ApiSuccess<StaffUser>>(`/hq/users/${username}/roles`, { role_slugs: roleSlugs })).data.data;
+export const setUserRoles = async (scope: Scope, username: string, roleSlugs: string[]) =>
+  (await api.put<ApiSuccess<StaffUser>>(`${usersPath(scope)}/${username}/roles`, { role_slugs: roleSlugs })).data.data;
