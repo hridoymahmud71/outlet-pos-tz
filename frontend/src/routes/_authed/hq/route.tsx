@@ -1,14 +1,12 @@
-import { createFileRoute, redirect } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { HqLayout } from '@/consoles/hq/HqLayout';
+import { homeRedirect } from '@/lib/guards';
 import { store } from '@/store';
 
 /** HQ console. Outlet users are sent to their own outlet. */
 export const Route = createFileRoute('/_authed/hq')({
-  beforeLoad: () => {
-    const outlet = store.getState().auth.user?.outlet;
-    if (outlet) {
-      throw redirect({ to: '/outlet/$outletSlug/pos', params: { outletSlug: outlet.slug } });
-    }
+  beforeLoad: async () => {
+    if (store.getState().auth.user?.outlet) throw await homeRedirect();
   },
   component: HqLayout,
 });

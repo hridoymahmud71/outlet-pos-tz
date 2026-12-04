@@ -3,8 +3,8 @@ import { homeRedirect, requireAuth } from '@/lib/guards';
 
 /** "/" has no page of its own: send people to their console, or to the login page. */
 export const Route = createFileRoute('/')({
-  beforeLoad: ({ location }) => {
+  beforeLoad: async ({ location }) => {
     requireAuth(location);
-    throw homeRedirect() ?? redirect({ to: '/login' });
+    throw (await homeRedirect()) ?? redirect({ to: '/login' });
   },
 });

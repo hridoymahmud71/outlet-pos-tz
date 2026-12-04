@@ -6,8 +6,8 @@ import { LoginPage } from '@/pages/LoginPage/LoginPage';
 
 export const Route = createFileRoute('/login')({
   validateSearch: (search) => loginSearchSchema.parse(search),
-  beforeLoad: () => {
-    if (store.getState().auth.token) throw homeRedirect();
+  beforeLoad: async () => {
+    if (store.getState().auth.token) throw await homeRedirect();
   },
   component: LoginPage,
 });
