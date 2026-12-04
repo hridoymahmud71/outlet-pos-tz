@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { formatMoney } from '@/lib/format';
 import { applyApiError } from '@/lib/forms';
+import { isZeroPrice } from '@/lib/price';
+import { toast } from '@/lib/toast';
 import type { Product } from '@/types/api';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -44,6 +47,7 @@ function ProductForm({ product, onClose }: Pick<Props, 'product' | 'onClose'>) {
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(product ? editProductFormSchema : createProductFormSchema),
@@ -60,7 +64,15 @@ function ProductForm({ product, onClose }: Pick<Props, 'product' | 'onClose'>) {
 
   const submit = handleSubmit((values) => {
     const callbacks = {
-      onSuccess: onClose,
+      onSuccess: () => {
+        // Allowed, but easy to do by accident: say it again once it is saved.
+        if (isZeroPrice(values.base_price)) {
+          toast.warning(`${values.name} is saved with a price of ${formatMoney('0')}, so it will be sold for free.`, {
+            key: 'zero-price',
+          });
+        }
+        onClose();
+      },
       onError: (error: unknown) => setFormError(applyApiError(error, setError, FIELDS)),
     };
     const payload = toProductPayload(values);
@@ -84,6 +96,7 @@ function ProductForm({ product, onClose }: Pick<Props, 'product' | 'onClose'>) {
           label="Base price"
           inputMode="decimal"
           error={errors.base_price?.message}
+          warning={isZeroPrice(watch('base_price')) ? 'A price of 0 means this product is sold for free.' : undefined}
           {...register('base_price')}
         />
       </div>

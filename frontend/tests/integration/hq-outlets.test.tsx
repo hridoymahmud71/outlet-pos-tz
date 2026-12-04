@@ -230,12 +230,29 @@ describe('HQ outlet detail', () => {
     );
   };
 
-  it('offers "Open store" only to people who may enter outlets from head office', async () => {
+  it('offers "Open store" only to people who may enter outlets from head office, leading to a page they can use', async () => {
+    detailReplies();
+    signIn(hqSession(['outlets.manage', 'outlets.access', 'sales.view', 'inventory.view']));
+    await openApp('/hq/outlets/gulshan');
+    const link = await screen.findByRole('link', { name: /Open store/ });
+    // No till for this role, so the way in is the first outlet page it may open.
+    expect(link).toHaveAttribute('href', '/outlet/gulshan/sales');
+  });
+
+  it('leads to the till when the role can sell', async () => {
+    detailReplies();
+    signIn(hqSession(['outlets.manage', 'outlets.access', 'pos.sell', 'sales.view']));
+    await openApp('/hq/outlets/gulshan');
+    expect(await screen.findByRole('link', { name: /Open store/ })).toHaveAttribute('href', '/outlet/gulshan/pos');
+  });
+
+  it('explains instead of offering a dead end when the role holds no outlet permission', async () => {
     detailReplies();
     signIn(hqSession(['outlets.manage', 'outlets.access']));
     await openApp('/hq/outlets/gulshan');
-    const link = await screen.findByRole('link', { name: /Open store/ });
-    expect(link).toHaveAttribute('href', '/outlet/gulshan/pos');
+    await screen.findByRole('heading', { name: 'Gulshan' });
+    expect(screen.queryByRole('link', { name: /Open store/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/holds no outlet permission yet/i)).toBeInTheDocument();
   });
 
   it('hides "Open store" without the permission to enter outlets', async () => {

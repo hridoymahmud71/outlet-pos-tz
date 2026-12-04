@@ -5,6 +5,8 @@ import { useProductList } from '@/features/products/hooks';
 import { useDebounce } from '@/hooks/useDebounce';
 import { formatMoney } from '@/lib/format';
 import { applyApiError } from '@/lib/forms';
+import { isZeroPrice } from '@/lib/price';
+import { toast } from '@/lib/toast';
 import type { OutletAssignment, Product } from '@/types/api';
 import { EntityImage } from '@/components/common/EntityImage';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -39,6 +41,7 @@ function AssignForm({ outletSlug, assignment, onClose }: Omit<Props, 'open'>) {
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors },
   } = useForm<AssignmentFormValues>({
     resolver: zodResolver(assignmentFormSchema),
@@ -53,7 +56,16 @@ function AssignForm({ outletSlug, assignment, onClose }: Omit<Props, 'open'>) {
     assign.mutate(
       { productSlug, ...toAssignInput(values) },
       {
-        onSuccess: onClose,
+        onSuccess: () => {
+          // Allowed, but easy to do by accident: say it again once it is saved.
+          if (isZeroPrice(values.price_override)) {
+            const name = assignment?.name ?? chosen?.name ?? 'This product';
+            toast.warning(`${name} is saved with a price of ${formatMoney('0')} here, so this outlet sells it for free.`, {
+              key: 'zero-price',
+            });
+          }
+          onClose();
+        },
         onError: (error) => setFormError(applyApiError(error, setError, ['price_override', 'is_active'])),
       }
     );
@@ -74,6 +86,7 @@ function AssignForm({ outletSlug, assignment, onClose }: Omit<Props, 'open'>) {
             inputMode="decimal"
             placeholder={basePrice ? `Base price ${formatMoney(basePrice)}` : undefined}
             error={errors.price_override?.message}
+            warning={isZeroPrice(watch('price_override')) ? 'A price of 0 means this outlet sells the product for free.' : undefined}
             {...register('price_override')}
           />
           <label className="flex items-center gap-2 text-sm">

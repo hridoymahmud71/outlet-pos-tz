@@ -14,6 +14,7 @@ export function Toaster() {
             type={t.kind}
             title={t.message}
             duration={t.duration}
+            stamp={t.stamp}
             onClose={() => toast.dismiss(t.id)}
           />
         ))}

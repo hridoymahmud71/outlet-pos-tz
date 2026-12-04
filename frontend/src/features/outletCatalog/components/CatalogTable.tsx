@@ -48,7 +48,11 @@ export function CatalogTable({ assignments, onEdit }: Props) {
               </td>
               <td className="text-right tabular-nums">
                 {item.quantity}
-                {item.low_stock && <Badge className="ml-2 bg-warning/15 text-warning">Low</Badge>}
+                {item.quantity === 0 ? (
+                  <Badge className="ml-2 bg-danger/15 text-danger">Out</Badge>
+                ) : (
+                  item.low_stock && <Badge className="ml-2 bg-warning/15 text-warning">Low</Badge>
+                )}
               </td>
               <td>{item.is_active ? 'Yes' : 'No'}</td>
               <td>

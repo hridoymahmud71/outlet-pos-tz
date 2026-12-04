@@ -17,6 +17,8 @@ interface NotificationProps {
   message?: string;
   /** Shows a progress bar that runs for this many milliseconds. */
   duration?: number;
+  /** Changes when the same toast is shown again, so the progress bar starts over. */
+  stamp?: number;
   onClose: () => void;
 }
 
@@ -28,7 +30,7 @@ const CONFIG: Record<NotificationType, { tone: string; bar: string; icon: ReactN
   loading: { tone: 'border-border bg-surface-2 text-muted', bar: 'bg-muted', icon: <Spinner size="md" /> },
 };
 
-export function Notification({ type, title, message, duration, onClose }: NotificationProps) {
+export function Notification({ type, title, message, duration, stamp = 0, onClose }: NotificationProps) {
   const config = CONFIG[type];
   return (
     <motion.div
@@ -59,6 +61,7 @@ export function Notification({ type, title, message, duration, onClose }: Notifi
       </div>
       {duration && (
         <motion.div
+          key={stamp}
           aria-hidden
           className={cn('absolute bottom-0 left-0 h-1', config.bar)}
           initial={{ width: '100%' }}

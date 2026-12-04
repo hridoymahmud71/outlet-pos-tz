@@ -48,10 +48,16 @@ api.interceptors.response.use(
       markReported(error);
     }
 
+    // A 403 may mean an administrator just changed this person's access: look again, so the menu and the open
+    // page catch up without waiting for a reload.
+    if (status === 403 && store.getState().auth.token) {
+      void import('./guards').then((guards) => guards.refreshAccessNow());
+    }
+
     // A 401 on a signed-in session means the token is gone. A failed login is not that.
     const isLogin = String(error?.config?.url ?? '').endsWith('/auth/login');
     if (status === 401 && !isLogin && store.getState().auth.token) {
-      toast.warning('Your session has expired. Please sign in again.', { key: 'session' });
+      toast.warning('You were signed out. Please sign in again.', { key: 'session' });
       markReported(error);
       store.dispatch(logout());
       unauthorizedHandler?.();
