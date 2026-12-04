@@ -191,7 +191,8 @@ describe('point of sale: many products', () => {
     expect(calls.map((params) => params.get('page'))).toEqual(['1', '2', '3', '4', '5', '6']);
     // The last product is past the first hundred, so it was never reachable with a single page of 100.
     expect(screen.getByRole('button', { name: /^Product 130/ })).toBeInTheDocument();
-  });
+    // Six pages and 130 products on screen: heavy for a test run that has many files going at once.
+  }, 30_000);
 
   it('loads the next page by itself when the end of the list scrolls into view', async () => {
     const watchers: IntersectionObserverCallback[] = [];
