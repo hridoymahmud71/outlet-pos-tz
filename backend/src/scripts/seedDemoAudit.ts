@@ -22,9 +22,8 @@ type Row = Record<string, unknown>;
 const query = <T extends Row>(sql: string) => sequelize.query<T>(sql, { type: QueryTypes.SELECT });
 const when = (value: unknown) => new Date(String(value));
 
-const main = async () => {
-  const args = parseArgs(process.argv.slice(2));
-  if (!args.force && (await AuditLog.count()) > 0) {
+export const seedDemoAudit = async ({ force }: { force: boolean }) => {
+  if (!force && (await AuditLog.count()) > 0) {
     throw new Error('The audit log already has lines. Use --force to add them anyway.');
   }
 
@@ -216,9 +215,12 @@ const main = async () => {
   console.log(`Wrote ${written} audit lines for the existing demo data.`);
 };
 
-main()
-  .catch((error) => {
-    console.error(error instanceof Error ? error.message : error);
-    process.exitCode = 1;
-  })
-  .finally(() => sequelize.close());
+if (require.main === module) {
+  const args = parseArgs(process.argv.slice(2));
+  seedDemoAudit({ force: args.force === true })
+    .catch((error) => {
+      console.error(error instanceof Error ? error.message : error);
+      process.exitCode = 1;
+    })
+    .finally(() => sequelize.close());
+}

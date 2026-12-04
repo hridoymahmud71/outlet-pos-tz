@@ -13,7 +13,7 @@ The API modules (auth, catalog, sales…) come next.
 copy .env.example .env    # fill DB_PASSWORD, JWT_SECRET and DEMO_USER_PASSWORD
 npm install
 npm run migrate:up        # creates all tables, indexes, permissions and the Super Admin role
-npm run seed:demo         # optional: demo outlets, products, stock and users
+npm run seed:all          # optional: demo outlets, products, stock, users, sales and audit log
 npm run dev               # http://localhost:4000
 ```
 Check http://localhost:4000/api/v1/health:
@@ -42,7 +42,7 @@ The app checks them at startup and refuses to start if one is missing or invalid
 | `TEST_DB_NAME` | `<DB_NAME>_e2e` | optional: database used by `npm test` (must contain "test") |
 | `JWT_EXPIRES_IN` | `12h` | token lifetime (e.g. `30m`, `12h`, `7d`) |
 | `BUSINESS_TZ` | `Asia/Dhaka` | IANA time zone that decides which day a sale belongs to in the reports, and in the day filters of the sales list and audit log when no `tz` is sent (the web app sends the browser's zone) |
-| `DEMO_USER_PASSWORD` | — | shared password for demo users; only used by `seed:demo` |
+| `DEMO_USER_PASSWORD` | — | shared password of every demo user; only used by the seed scripts |
 | `ADMIN_PASSWORD` | — | optional, only for `admin:create`; if unset you're prompted (input hidden) |
 
 ## Database
@@ -81,34 +81,63 @@ npm run admin:create -- --name "Jane Doe" --email jane@example.com --username ja
 - Duplicate emails or usernames and invalid input are rejected.
 
 ### Demo data
+One command fills a database with a believable demo, in the right order (people and catalog, then sales history, then the audit log):
 ```powershell
-npm run seed:demo              # refuses if outlets already exist
-npm run seed:demo -- --reset   # wipes business data first (keeps permissions + Super Admin role)
-npm run seed:demo-audit        # optional: audit lines for the existing demo data (refuses if the log has lines; --force)
-npm run seed:demo-sales        # optional: ~2 weeks of sales through the real sale code (refuses if sales exist; --force, --days N)
+npm run seed:all                      # medium demo; refuses if demo data already exists
+npm run seed:all -- --scale small     # small | medium | large
+npm run seed:all -- --reset           # wipes business data first (keeps permissions + Super Admin role)
 ```
-`--reset` is blocked when `NODE_ENV=production`.
+The three steps are also separate commands: `seed:demo` (`--scale`, `--reset`), `seed:demo-sales` (`--scale`, `--days N`, `--force`) and `seed:demo-audit` (`--force`). Run separately, keep that order. `--reset` is blocked when `NODE_ENV=production`.
 
-| Outlet | Status | Staff | Catalog & stock |
-|---|---|---|---|
-| **Gulshan** `GUL` | ACTIVE | manager, cashier (role "Cashier") | all 12 products. Linen Shirt at the low-stock threshold (5), Canvas Cap at 0, Wool Scarf in clearance (3 left), Puffer Jacket pre-loaded but not launched |
-| **Dhanmondi** `DHN` | ACTIVE | manager, salesman (role "Salesman") | 8 products; price overrides on Oxford Shirt (1750 vs 1650) and Slim Jeans (2550 vs 2450) |
-| **Uttara** `UTR` | UPCOMING | none yet | 4 products with stock pre-loaded, waiting for opening |
+Sales go through the real sale code (stock, receipt numbers, prices and voids behave as at the till). The random numbers come from a fixed seed, so a given size produces the same demo each time. The shelves are put back to their designed levels after the history is made, so the stock page shows a mix of healthy, low and empty items.
 
-**Demo users.** They all share the password set in `DEMO_USER_PASSWORD`.
+| Size | Outlets | Products | Days of sales | Sales (about) | Time (about) |
+|---|---|---|---|---|---|
+| `small` | 4 | 60 | 14 | 430 | 15 seconds |
+| `medium` (default) | 8 | 180 | 45 | 4,600 | 1 to 2 minutes |
+| `large` | 8 | 300 | 90 | 12,000+ | several minutes |
 
-| Username | Email | Scope | Role |
-|---|---|---|---|
-| `admin` | admin@outletpos.test | HQ | Super Admin (all permissions) |
-| `merchandiser` | merchandiser@outletpos.test | HQ | Merchandiser (catalog + reports) |
-| `gulshan-manager` | gulshan-manager@outletpos.test | Gulshan | Outlet Manager |
-| `gulshan-cashier` | gulshan-cashier@outletpos.test | Gulshan | Cashier |
-| `dhanmondi-manager` | dhanmondi-manager@outletpos.test | Dhanmondi | Outlet Manager |
-| `dhanmondi-salesman` | dhanmondi-salesman@outletpos.test | Dhanmondi | Salesman |
+Outlets (the first four are the `small` set):
 
-- **Cashier and Salesman** are differently named roles with the **same** permissions (POS, sales list, catalog, stock view). That shows outlet-specific custom roles.
-- **12 products** across T-Shirts, Shirts, Jeans, Jackets and Accessories: 10 ACTIVE, 1 UPCOMING, 1 DISCONTINUED.
-- **No sales are seeded.** Receipts start at `GUL-000001` through the real sale API.
+| Outlet | Status | Notes |
+|---|---|---|
+| **Gulshan** `GUL` | ACTIVE | busiest, most of the catalog |
+| **Dhanmondi** `DHN` | ACTIVE | its seller role is named "Salesman" |
+| **Banani** `BAN` | ACTIVE | |
+| **Uttara** `UTR` | UPCOMING | stock pre-loaded, no staff, no sales yet |
+| **Mirpur** `MIR` | ACTIVE | |
+| **Bashundhara** `BSH` | ACTIVE | "Salesman" role |
+| **Motijheel** `MOT` | TEMPORARILY_CLOSED | has sales history |
+| **Mohammadpur** `MHP` | CLOSED | has sales history; its staff cannot sign in |
+
+The catalog mixes ACTIVE, UPCOMING (pre-loaded stock, not sellable) and DISCONTINUED (clearance until stock hits 0) products across T-Shirts, Shirts, Jeans, Jackets, Hoodies, Trousers, Panjabi and Accessories, with some per-outlet price overrides.
+
+**Demo users.** Every one of them has the password set in `DEMO_USER_PASSWORD`. Emails are `<username>@outletpos.test`. They exist at different permission levels in each panel, for testing what each level can and cannot do.
+
+Head office:
+
+| Username | Role | What it can do |
+|---|---|---|
+| `admin` | Super Admin | everything, including entering any outlet |
+| `merchandiser` | Merchandiser | manage the catalog, assign products to outlets, all reports |
+| `hq-supervisor` | Regional Supervisor | manage outlets, enter any outlet (`outlets.access`) to view sales and adjust stock; no selling, voiding or staff changes |
+| `hq-coordinator` | Outlet Coordinator | manage outlets, assign catalog, all reports; cannot enter outlets |
+| `hq-auditor` | Auditor | the head office audit log and all reports; cannot enter outlets |
+| `hq-analyst` | Report Analyst | all reports only |
+| `hq-staffadmin` | Staff Admin | head office users and roles only |
+
+Each outlet (Mirpur, Gulshan and the other active ones; shown for Gulshan, same pattern with the outlet's name):
+
+| Username | Role | What it can do |
+|---|---|---|
+| `gulshan-manager` | Outlet Manager | everything in the outlet: staff, roles, sales, voids, stock, reports, audit |
+| `gulshan-assistant` | Assistant Manager | sell, void, adjust stock, reports and audit; no staff or roles |
+| `gulshan-cashier` | Cashier (Salesman in Dhanmondi and Bashundhara) | sell and view sales, catalog and stock |
+| `gulshan-stock` | Stock Keeper | view and adjust stock and catalog; no selling |
+| `gulshan-viewer` | Viewer | read-only: sales, catalog, stock, reports and audit |
+| `gulshan-former` | Cashier, disabled | account exists but sign-in is refused (Gulshan and Banani only) |
+
+The two closed outlets keep only a manager, an assistant and a seller (their sign-in is refused while closed), and Uttara has no staff.
 
 ## API documentation
 
@@ -157,7 +186,8 @@ Rate limits are counted per client IP and answer `429` in the usual envelope, wi
 | `npm run format` | Prettier |
 | `npm run migrate:*` | see [Migrations](#migrations) |
 | `npm run admin:create` | create a Super Admin HQ user |
-| `npm run seed:demo` | load demo data |
+| `npm run seed:all` | the whole demo: people and catalog, sales history, audit log (`--scale`, `--reset`) |
+| `npm run seed:demo` | load demo outlets, catalog, stock and people |
 | `npm run seed:demo-sales` | add demo sales and voids over the past days (needs `seed:demo`) |
 | `npm run seed:demo-audit` | write audit lines for the demo data already in the database |
 | `npm run reports:rebuild -- --from 2026-01-01 [--to ...] [--outlet slug]` | rebuild the daily sales summary (the reports read model) from the sales table |

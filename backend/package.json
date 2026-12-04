@@ -16,6 +16,7 @@
     "migrate:executed": "tsx src/scripts/runMigrations.ts executed",
     "migrate:create": "tsx src/scripts/runMigrations.ts create",
     "admin:create": "tsx src/scripts/createAdmin.ts",
+    "seed:all": "tsx src/scripts/seedAll.ts",
     "seed:demo": "tsx src/scripts/seedDemo.ts",
     "seed:demo-sales": "tsx src/scripts/seedDemoSales.ts",
     "seed:demo-audit": "tsx src/scripts/seedDemoAudit.ts",
