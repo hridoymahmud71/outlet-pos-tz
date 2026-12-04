@@ -1,6 +1,7 @@
 import { AuditList } from '@/features/audit/components/AuditList';
 import { AuditToolbar } from '@/features/audit/components/AuditToolbar';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { HQ_SCOPE } from '@/lib/scope';
 import { useAuditLogPage } from './auditLog.context';
 import { AuditLogProvider } from './AuditLogProvider';
 
@@ -18,8 +19,8 @@ function AuditLogContent() {
   const { filters, setFilters, setPage } = useAuditLogPage();
   return (
     <div>
-      <AuditToolbar filters={filters} onFilters={setFilters} />
-      <AuditList filters={filters} onPage={setPage} />
+      <AuditToolbar scope={HQ_SCOPE} filters={filters} onFilters={setFilters} />
+      <AuditList scope={HQ_SCOPE} filters={filters} onPage={setPage} />
     </div>
   );
 }

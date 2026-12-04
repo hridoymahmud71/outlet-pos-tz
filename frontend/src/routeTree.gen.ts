@@ -24,6 +24,7 @@ import { Route as AuthedHqUsersIndexRouteImport } from './routes/_authed/hq/user
 import { Route as AuthedHqOutletsOutletSlugIndexRouteImport } from './routes/_authed/hq/outlets/$outletSlug/index'
 import { Route as AuthedHqProductsProductSlugIndexRouteImport } from './routes/_authed/hq/products/$productSlug/index'
 import { Route as AuthedHqUsersUsernameIndexRouteImport } from './routes/_authed/hq/users/$username/index'
+import { Route as AuthedOutletOutletSlugAuditIndexRouteImport } from './routes/_authed/outlet.$outletSlug/audit/index'
 import { Route as AuthedOutletOutletSlugInventoryIndexRouteImport } from './routes/_authed/outlet.$outletSlug/inventory/index'
 import { Route as AuthedOutletOutletSlugPosIndexRouteImport } from './routes/_authed/outlet.$outletSlug/pos/index'
 import { Route as AuthedOutletOutletSlugRolesIndexRouteImport } from './routes/_authed/outlet.$outletSlug/roles/index'
@@ -110,6 +111,12 @@ const AuthedHqUsersUsernameIndexRoute =
     path: '/users/$username/',
     getParentRoute: () => AuthedHqRouteRoute,
   } as any)
+const AuthedOutletOutletSlugAuditIndexRoute =
+  AuthedOutletOutletSlugAuditIndexRouteImport.update({
+    id: '/audit/',
+    path: '/audit/',
+    getParentRoute: () => AuthedOutletOutletSlugRouteRoute,
+  } as any)
 const AuthedOutletOutletSlugInventoryIndexRoute =
   AuthedOutletOutletSlugInventoryIndexRouteImport.update({
     id: '/inventory/',
@@ -168,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/hq/outlets/$outletSlug/': typeof AuthedHqOutletsOutletSlugIndexRoute
   '/hq/products/$productSlug/': typeof AuthedHqProductsProductSlugIndexRoute
   '/hq/users/$username/': typeof AuthedHqUsersUsernameIndexRoute
+  '/outlet/$outletSlug/audit/': typeof AuthedOutletOutletSlugAuditIndexRoute
   '/outlet/$outletSlug/inventory/': typeof AuthedOutletOutletSlugInventoryIndexRoute
   '/outlet/$outletSlug/pos/': typeof AuthedOutletOutletSlugPosIndexRoute
   '/outlet/$outletSlug/roles/': typeof AuthedOutletOutletSlugRolesIndexRoute
@@ -191,6 +199,7 @@ export interface FileRoutesByTo {
   '/hq/outlets/$outletSlug': typeof AuthedHqOutletsOutletSlugIndexRoute
   '/hq/products/$productSlug': typeof AuthedHqProductsProductSlugIndexRoute
   '/hq/users/$username': typeof AuthedHqUsersUsernameIndexRoute
+  '/outlet/$outletSlug/audit': typeof AuthedOutletOutletSlugAuditIndexRoute
   '/outlet/$outletSlug/inventory': typeof AuthedOutletOutletSlugInventoryIndexRoute
   '/outlet/$outletSlug/pos': typeof AuthedOutletOutletSlugPosIndexRoute
   '/outlet/$outletSlug/roles': typeof AuthedOutletOutletSlugRolesIndexRoute
@@ -216,6 +225,7 @@ export interface FileRoutesById {
   '/_authed/hq/outlets/$outletSlug/': typeof AuthedHqOutletsOutletSlugIndexRoute
   '/_authed/hq/products/$productSlug/': typeof AuthedHqProductsProductSlugIndexRoute
   '/_authed/hq/users/$username/': typeof AuthedHqUsersUsernameIndexRoute
+  '/_authed/outlet/$outletSlug/audit/': typeof AuthedOutletOutletSlugAuditIndexRoute
   '/_authed/outlet/$outletSlug/inventory/': typeof AuthedOutletOutletSlugInventoryIndexRoute
   '/_authed/outlet/$outletSlug/pos/': typeof AuthedOutletOutletSlugPosIndexRoute
   '/_authed/outlet/$outletSlug/roles/': typeof AuthedOutletOutletSlugRolesIndexRoute
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/hq/outlets/$outletSlug/'
     | '/hq/products/$productSlug/'
     | '/hq/users/$username/'
+    | '/outlet/$outletSlug/audit/'
     | '/outlet/$outletSlug/inventory/'
     | '/outlet/$outletSlug/pos/'
     | '/outlet/$outletSlug/roles/'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '/hq/outlets/$outletSlug'
     | '/hq/products/$productSlug'
     | '/hq/users/$username'
+    | '/outlet/$outletSlug/audit'
     | '/outlet/$outletSlug/inventory'
     | '/outlet/$outletSlug/pos'
     | '/outlet/$outletSlug/roles'
@@ -288,6 +300,7 @@ export interface FileRouteTypes {
     | '/_authed/hq/outlets/$outletSlug/'
     | '/_authed/hq/products/$productSlug/'
     | '/_authed/hq/users/$username/'
+    | '/_authed/outlet/$outletSlug/audit/'
     | '/_authed/outlet/$outletSlug/inventory/'
     | '/_authed/outlet/$outletSlug/pos/'
     | '/_authed/outlet/$outletSlug/roles/'
@@ -411,6 +424,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedHqUsersUsernameIndexRouteImport
       parentRoute: typeof AuthedHqRouteRoute
     }
+    '/_authed/outlet/$outletSlug/audit/': {
+      id: '/_authed/outlet/$outletSlug/audit/'
+      path: '/audit'
+      fullPath: '/outlet/$outletSlug/audit/'
+      preLoaderRoute: typeof AuthedOutletOutletSlugAuditIndexRouteImport
+      parentRoute: typeof AuthedOutletOutletSlugRouteRoute
+    }
     '/_authed/outlet/$outletSlug/inventory/': {
       id: '/_authed/outlet/$outletSlug/inventory/'
       path: '/inventory'
@@ -492,6 +512,7 @@ const AuthedHqRouteRouteWithChildren = AuthedHqRouteRoute._addFileChildren(
 )
 
 interface AuthedOutletOutletSlugRouteRouteChildren {
+  AuthedOutletOutletSlugAuditIndexRoute: typeof AuthedOutletOutletSlugAuditIndexRoute
   AuthedOutletOutletSlugInventoryIndexRoute: typeof AuthedOutletOutletSlugInventoryIndexRoute
   AuthedOutletOutletSlugPosIndexRoute: typeof AuthedOutletOutletSlugPosIndexRoute
   AuthedOutletOutletSlugRolesIndexRoute: typeof AuthedOutletOutletSlugRolesIndexRoute
@@ -503,6 +524,8 @@ interface AuthedOutletOutletSlugRouteRouteChildren {
 
 const AuthedOutletOutletSlugRouteRouteChildren: AuthedOutletOutletSlugRouteRouteChildren =
   {
+    AuthedOutletOutletSlugAuditIndexRoute:
+      AuthedOutletOutletSlugAuditIndexRoute,
     AuthedOutletOutletSlugInventoryIndexRoute:
       AuthedOutletOutletSlugInventoryIndexRoute,
     AuthedOutletOutletSlugPosIndexRoute: AuthedOutletOutletSlugPosIndexRoute,
