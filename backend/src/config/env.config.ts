@@ -21,6 +21,8 @@ const envSchema = yup.object({
   DB_SSL: yup.boolean().default(false),
   DB_POOL_MAX: yup.number().integer().positive().default(20),
   ALLOWED_ORIGINS: yup.string().default('http://localhost:5173'),
+  /** How many reverse proxies sit in front of the API; decides which X-Forwarded-For entry is the client IP. */
+  TRUST_PROXY: yup.number().integer().min(0).default(1),
   JWT_SECRET: yup
     .string()
     .required('JWT_SECRET is required')
@@ -76,6 +78,7 @@ export const ENV_CONFIG = Object.freeze({
   ALLOWED_ORIGINS: env.ALLOWED_ORIGINS.split(',')
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean),
+  TRUST_PROXY: env.TRUST_PROXY,
   JWT_SECRET: env.JWT_SECRET,
   JWT_EXPIRES_IN: env.JWT_EXPIRES_IN,
   BUSINESS_TZ: env.BUSINESS_TZ,

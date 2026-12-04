@@ -3,6 +3,7 @@ import cors from 'cors';
 import express, { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { corsOptions } from './config/cors.config';
+import { ENV_CONFIG } from './config/env.config';
 import { specs, swaggerUi } from './config/swagger.config';
 import { registerListeners } from './events/registerListeners';
 import { errorHandler } from './middlewares/errorHandler.middleware';
@@ -14,7 +15,8 @@ registerListeners();
 const app = express();
 
 app.disable('x-powered-by');
-app.set('trust proxy', 1);
+// Rate limiting uses the client IP, so this must match the real number of proxies in front (TRUST_PROXY).
+app.set('trust proxy', ENV_CONFIG.TRUST_PROXY);
 app.use(helmet());
 
 // API docs. Swagger UI needs inline scripts/styles, so its CSP is relaxed on these paths only.
