@@ -1,0 +1,19 @@
+# Keep the build context small and keep secrets out of the image.
+node_modules
+dist
+coverage
+*.tsbuildinfo
+
+# Never bake environment files into an image (the .env.example is only documentation).
+.env
+.env.*
+
+# Not needed to build or run
+tests
+jest.config.js
+tsconfig.jest.json
+.vscode
+.prettierrc
+*.md
+Dockerfile
+.dockerignore

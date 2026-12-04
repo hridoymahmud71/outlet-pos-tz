@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+.tanstack
+*.tsbuildinfo
+
+# Never bake environment files into an image: build-time values come in through --build-arg.
+.env
+.env.*
+
+tests
+.vscode
+*.md
+Dockerfile
+.dockerignore
