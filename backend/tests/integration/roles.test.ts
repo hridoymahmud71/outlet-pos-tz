@@ -81,15 +81,33 @@ describe('roles and permissions', () => {
       expect(twin.slug).toBe(role.slug);
     });
 
-    it('numbers the slug when a name repeats inside one outlet', async () => {
+    it('refuses a name that is already used in the same outlet, whatever its case (409)', async () => {
       const name = `Salesman ${uid()}`;
-      const first = await createOutletRole(manager.token, outlet.slug, name, [
-        'pos.sell',
-      ]);
-      const second = await createOutletRole(manager.token, outlet.slug, name, [
-        'sales.view',
-      ]);
-      expect(second.slug).toBe(`${first.slug}-2`);
+      await createOutletRole(manager.token, outlet.slug, name, ['pos.sell']);
+      for (const repeat of [name, name.toUpperCase(), `  ${name.toLowerCase()} `]) {
+        const res = await api()
+          .post(`/api/v1/outlets/${outlet.slug}/roles`)
+          .set(bearer(manager.token))
+          .send({ name: repeat, permissions: ['sales.view'] })
+          .expect(409);
+        expect(res.body.message).toMatch(/already exists/);
+      }
+    });
+
+    it('refuses to rename a role to a name that another role of the outlet uses (409)', async () => {
+      const first = await createOutletRole(manager.token, outlet.slug, `Closer ${uid()}`, ['pos.sell']);
+      const second = await createOutletRole(manager.token, outlet.slug, `Opener ${uid()}`, ['pos.sell']);
+      await api()
+        .patch(`/api/v1/outlets/${outlet.slug}/roles/${second.slug}`)
+        .set(bearer(manager.token))
+        .send({ name: first.name.toUpperCase() })
+        .expect(409);
+      // Keeping its own name (or only changing the case of it) is fine.
+      await api()
+        .patch(`/api/v1/outlets/${outlet.slug}/roles/${second.slug}`)
+        .set(bearer(manager.token))
+        .send({ name: second.name.toUpperCase() })
+        .expect(200);
     });
 
     it('lists system roles first, with user counts', async () => {

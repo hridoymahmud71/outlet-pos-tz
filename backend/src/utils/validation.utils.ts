@@ -19,7 +19,7 @@ export const moneySchema = () =>
     .transform((value) =>
       MONEY_PATTERN.test(value ?? '') ? fromCents(toCents(value)) : value
     )
-    .matches(MONEY_PATTERN, 'must be a positive amount with at most 2 decimals');
+    .matches(MONEY_PATTERN, 'must be an amount of 0 or more with at most 2 decimals');
 
 /** A calendar day like 2026-03-31, used by the date range filters. */
 export const daySchema = () =>
