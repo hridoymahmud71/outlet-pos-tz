@@ -56,6 +56,25 @@ accounts. That value is public in the built site, so use a throwaway password an
 - Neon pauses an idle database and wakes it on the next query (about a second).
 - These limits change; check each provider's current free-tier terms.
 
+## 6. Tests in the pipeline
+
+The test commands exist and pass, but they are commented out of the Docker pipeline in our deployments, to save time.
+
+| Suite | Command | Needs |
+|---|---|---|
+| Frontend (lint, then Vitest unit and integration tests) | `npm run lint` and `npm test` in `frontend/` | nothing |
+| Backend (Jest + supertest against a real database) | `npm test` in `backend/` | a PostgreSQL server; it drops and recreates a separate `<DB_NAME>_e2e` database |
+
+Where the switches are, all commented out with the same explanation:
+
+- `frontend/Dockerfile`: two `RUN` lines (`npm run lint`, `npm test`). Uncommented, the image build fails if a test fails.
+- `backend/Dockerfile`: a `test` stage (and an optional `npm run typecheck` line). The backend suite cannot run inside `docker build` because there is no database there.
+- `docker-compose.yml`: a throwaway `db-test` Postgres and an `api-test` service under the `test` profile. Uncommented: `docker compose --profile test run --rm api-test`.
+- `render.yaml`: an alternative `buildCommand` for the static site that runs lint and the tests before building.
+
+Running them on every deploy adds minutes on the free tiers, so we run them locally before every merge to `main` instead.
+They are written, and they were not run through Docker. Try them once before relying on them.
+
 ## Fallbacks
 
 - If the static-site `/api` rewrite does not work for you, build the web app with `VITE_API_BASE_URL` set to the API

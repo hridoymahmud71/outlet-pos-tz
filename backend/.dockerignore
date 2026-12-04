@@ -8,10 +8,8 @@ coverage
 .env
 .env.*
 
-# Not needed to build or run
-tests
-jest.config.js
-tsconfig.jest.json
+# Not needed to build or run. tests/, jest.config.js and tsconfig.jest.json stay in the build context so the
+# commented-out test steps in the Dockerfile and docker-compose.yml work when switched on.
 .vscode
 .prettierrc
 *.md
