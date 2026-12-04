@@ -69,8 +69,12 @@ export function Modal({ isOpen, onClose, title, children, size = 'md', animation
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
     const opener = document.activeElement as HTMLElement | null;
+    // A field marked data-autofocus gets the focus first (the one a person will type in); else the first control.
     const frame = requestAnimationFrame(() =>
-      box.current?.querySelector<HTMLElement>('input, select, textarea, [data-autofocus], button:not([data-close])')?.focus()
+      (
+        box.current?.querySelector<HTMLElement>('[data-autofocus]') ??
+        box.current?.querySelector<HTMLElement>('input, select, textarea, button:not([data-close])')
+      )?.focus()
     );
     return () => {
       cancelAnimationFrame(frame);
