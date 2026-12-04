@@ -277,11 +277,13 @@ already safe on any instance.
 ### d. How the architecture evolves
 
 ```mermaid
-flowchart LR
-    P1["Phase 1<br/>Modular monolith<br/>(today)"] -->|"a second API instance,<br/>or lost events matter"| P2["Phase 2<br/>Outbox table<br/>+ worker process"]
-    P2 -->|"several consumers<br/>or teams"| P3["Phase 3<br/>Outbox publishes<br/>to Kafka"]
-    P3 -->|"team or scaling<br/>boundaries"| P4["Phase 4<br/>Extract services<br/>(Reporting first)"]
-    P4 -->|"unreliable<br/>store networks"| P5["Phase 5<br/>Offline-first<br/>store edge"]
+flowchart TD
+    P1["<b>Phase 1: Modular monolith</b> (today)"]
+    P2["<b>Phase 2: Outbox table and worker process</b><br/>when: a second API instance, or lost events matter"]
+    P3["<b>Phase 3: Outbox publishes to Kafka</b><br/>when: several consumers or teams"]
+    P4["<b>Phase 4: Extract services</b> (Reporting first)<br/>when: team or scaling boundaries"]
+    P5["<b>Phase 5: Offline-first store edge</b><br/>when: store networks are unreliable"]
+    P1 --> P2 --> P3 --> P4 --> P5
 ```
 
 - **Phase 1, today.** Modules own their tables and talk through services or events. Events already carry the shape a broker needs
