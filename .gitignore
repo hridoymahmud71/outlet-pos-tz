@@ -22,3 +22,6 @@ plan/
 *.orig
 *.swp
 ~*
+
+# Database dumps (they hold password hashes)
+*.dump

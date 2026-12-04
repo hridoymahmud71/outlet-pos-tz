@@ -24,29 +24,68 @@ Neon (database) + Render (API as a Docker web service, web app as a static site)
 
 On every start the API applies pending migrations and then listens, so a new deploy upgrades the schema by itself.
 
-## 3. First data
+## 3. Demo data (medium size) by dump and restore
 
-Run these once from your own machine, with the Neon values in `backend/.env` (never commit that file):
+The live site is a demo, so it carries the **medium** demo: 8 outlets, about 180 products, about 45 days and about
+4,600 sales, with users at every permission level (see `backend/README.md`). Seeding that straight into Neon is slow,
+because every sale is many round trips over the internet. So the data is built on your own machine, where it takes
+about 90 seconds, and copied into Neon in one go. Nothing here runs on Render: the API never seeds.
+
+### 3.1 Build a clean demo locally
+
+1. In the root `.env` set **one throwaway password** for both `DEMO_USER_PASSWORD` and `VITE_DEMO_PASSWORD`. It is the
+   password of every demo user and, because the login page lists the demo accounts, it is public. Never reuse a real one.
+2. Start from an empty database and seed the medium demo (`SEED_SCALE` defaults to `medium`):
 
 ```powershell
-cd backend
-npm run migrate:up
-npm run admin:create -- --name "Your Name" --email you@example.com --username you
-npm run seed:all -- --scale small   # optional demo: outlets, people, catalog, stock, sales history and audit log
+docker compose down -v
+docker compose up --build -d
+docker compose --profile seed run --rm seed
 ```
 
-`admin:create` is for a real first admin and asks for the password without echoing it. The demo seed already creates the
-`admin` user (and one account for each permission level, see `backend/README.md`), so skip `admin:create` when you seed.
-`seed:all` runs the three seed steps in order, including the audit log, so there is nothing else to remember. Over the
-internet to Neon each sale is many round trips: `small` takes about a minute, `medium` a good deal longer, so I
-would seed the live database with `small`. For the demo seed, `DEMO_USER_PASSWORD` is the shared
-password of the demo users. If you also set `VITE_DEMO_PASSWORD` to the same value, the login page lists the demo
-accounts. That value is public in the built site, so use a throwaway password and leave it out in a real deployment.
+### 3.2 Dump it
+
+```powershell
+docker compose exec db pg_dump -U postgres -d db_techzu_test --format=custom --no-owner --no-acl -f /tmp/demo.dump
+docker compose cp db:/tmp/demo.dump ./demo.dump
+```
+
+(Use your `DB_USER` and `DB_NAME` if you changed them in `.env`.) The file is about 1 MB. It holds the users' password
+hashes, so keep it out of git: `*.dump` is ignored. Do not use `>` to write it in PowerShell, which would corrupt it.
+
+### 3.3 Restore it into Neon
+
+1. When you create the Neon project (section 1), pick **Postgres 18**, the same as the local database. A dump from a
+   newer server may not restore into an older one.
+2. Copy the **direct** connection string of the project (the host without `-pooler`) with `sslmode=require`.
+3. Restore, from the folder that holds `demo.dump`. The command runs the Postgres 18 client in a container, so nothing
+   needs to be installed:
+
+```powershell
+docker run --rm -v "${PWD}:/dump" postgres:18-alpine pg_restore --no-owner --no-acl --clean --if-exists --exit-on-error -d "<neon direct connection string>" /dump/demo.dump
+```
+
+The dump includes the migration history, so when the API starts on Render it finds every migration already applied and
+only starts. The login for every demo user is the throwaway password from step 3.1.
+
+### 3.4 Keep the same password on the live site
+
+Set `VITE_DEMO_PASSWORD` on the `outletpos-web` service on Render to the same throwaway password and redeploy it: that
+value is baked in when the site is built, and it is what the login page shows.
+
+### 3.5 When the data gets old
+
+Sales are dated back from the day the demo was built, and the dashboard opens on the last 14 days. After a few weeks it
+looks quiet. To refresh the live demo, repeat 3.1 to 3.3 (the `--clean` option replaces what is in Neon).
+
+What was checked on a local copy: dump and restore into a second database gave identical row counts (sales, items,
+products, users, audit lines, stock, migrations). The restore into Neon itself, over the internet, has not been run yet.
 
 ## 4. Things to check on the live site
 
 - `https://<api-host>/api/v1/health` answers 200 with the database `up`.
 - Sign in through the web app. A reload on a deep link such as `/hq/dashboard` still opens the page.
+- Signed in as `admin`, the dashboard shows 8 outlets and revenue for the last 14 days, and Gulshan's Sales list has receipts up to the day the demo was built.
 - Wrong password 21 times from one browser: you are blocked, and a second browser or phone is not.
   That tells you `TRUST_PROXY` is right. If another visitor is blocked too, every request looks like it comes from one
   address: raise `TRUST_PROXY` by one. If one visitor is never blocked, lower it.
