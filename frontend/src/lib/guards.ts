@@ -3,6 +3,7 @@ import { getProfile } from '@/features/auth/api';
 import { toast } from '@/lib/toast';
 import { store } from '@/store';
 import { setProfile } from '@/store/authSlice';
+import { firstOpenPath } from './landing';
 import { hasAny } from './permissions';
 
 /** Signed in? Otherwise go to /login and come back afterwards. */
@@ -56,11 +57,23 @@ export const requirePermission = (required?: string | readonly string[]) => {
   }
 };
 
-/** Where a signed-in user lands: HQ users on the dashboard, outlet users on their outlet. */
-export const homeRedirect = () => {
-  const { user } = store.getState().auth;
-  if (user?.outlet) {
-    return redirect({ to: '/outlet/$outletSlug/pos', params: { outletSlug: user.outlet.slug } });
+/**
+ * Where a signed-in user lands: the first page of their console that their permissions allow. HQ users start on
+ * the dashboard when they may see it, an outlet user on the till, but a stock keeper starts on inventory and a
+ * user admin on Users, so nobody lands on "No access". With no page open at all they see the no-access page.
+ * The router is loaded here, not at the top, because the routes import this file.
+ */
+export const homeRedirect = async () => {
+  const { user, permissions } = store.getState().auth;
+  if (!user) return undefined;
+  const { router } = await import('@/app/router');
+  const routes = Object.values(router.routesByPath);
+  if (user.outlet) {
+    const to = firstOpenPath(routes, '/outlet/$outletSlug/', permissions);
+    return to
+      ? redirect({ to: to as never, params: { outletSlug: user.outlet.slug } as never })
+      : redirect({ to: '/forbidden' });
   }
-  return redirect({ to: '/hq/dashboard' });
+  const to = firstOpenPath(routes, '/hq/', permissions);
+  return redirect({ to: (to ?? '/forbidden') as never });
 };
