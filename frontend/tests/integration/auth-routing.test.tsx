@@ -103,6 +103,29 @@ describe('route guards', () => {
     expect(router.state.location.pathname).toBe('/forbidden');
   });
 
+  it('lands a stock keeper on inventory, not on a till they cannot use', async () => {
+    store.dispatch(setSession({ ...cashierLogin, permissions: ['inventory.view', 'inventory.manage'] }));
+    const router = await open('/');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/outlet/gulshan/inventory'));
+  });
+
+  it('lands a head office user admin on Users, not on a dashboard they cannot see', async () => {
+    store.dispatch(setSession({ ...hqLogin, permissions: ['hq.users.manage', 'hq.roles.manage'] }));
+    const router = await open('/login');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/hq/users'));
+  });
+
+  it('tells a user with no access at all, with a way to sign out and no home button that loops', async () => {
+    store.dispatch(setSession({ ...cashierLogin, permissions: [] }));
+    const router = await open('/');
+    expect(await screen.findByText(/do not have access/i)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/forbidden');
+    expect(screen.getByText(/no access to any page yet/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Back to my home page' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(store.getState().auth.token).toBeNull());
+  });
+
   it('moves a signed-in user away from the login page', async () => {
     store.dispatch(setSession(hqLogin));
     const router = await open('/login');

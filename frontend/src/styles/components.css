@@ -68,7 +68,13 @@
   /* Point of sale */
   .pos-grid {
     @apply grid gap-3;
-    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    /* Two products per row on a phone; as many as fit on anything wider. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (min-width: 40rem) {
+    .pos-grid {
+      grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    }
   }
   .pos-tile {
     @apply relative flex flex-col overflow-hidden rounded-ui border border-border bg-surface text-left shadow-sm;

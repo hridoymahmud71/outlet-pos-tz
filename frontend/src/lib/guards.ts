@@ -36,18 +36,51 @@ export const refreshProfile = (): Promise<void> => {
   if (current && current.token === token) return current.done;
   const done = (async () => {
     try {
-      const before = [...store.getState().auth.permissions].sort().join(',');
-    const profile = await getProfile();
-    store.dispatch(setProfile(profile));
-    if ([...profile.permissions].sort().join(',') !== before) {
-      toast.info('Your access was updated by an administrator.', { key: 'access' });
-    }
+      await applyProfile();
     } catch {
       refreshing = null;
     }
   })();
   refreshing = { token, done };
   return done;
+};
+
+/** Reads the profile into the store. True when the permissions are not what they were (and says so once). */
+const applyProfile = async (): Promise<boolean> => {
+  const before = [...store.getState().auth.permissions].sort().join(',');
+  const profile = await getProfile();
+  store.dispatch(setProfile(profile));
+  const changed = [...profile.permissions].sort().join(',') !== before;
+  if (changed) toast.info('Your access was updated by an administrator.', { key: 'access' });
+  return changed;
+};
+
+let lastForced = 0;
+/**
+ * Checks the permissions again right now, without a page load. Called when the server refuses something
+ * (a 403 may mean an administrator just took a permission away) and when the browser tab comes back to the front.
+ * If they changed, the menu follows by itself and the router checks the open page again, so someone who lost a
+ * page is sent away from it. At most once every few seconds; a failure keeps the saved permissions.
+ */
+export const refreshAccessNow = async (minGapMs = 3000): Promise<void> => {
+  const { token } = store.getState().auth;
+  if (!token || Date.now() - lastForced < minGapMs) return;
+  lastForced = Date.now();
+  try {
+    if (await applyProfile()) {
+      const { router } = await import('@/app/router');
+      await router.invalidate();
+    }
+  } catch {
+    // Offline or a rejected token: the API client reports those itself.
+  }
+};
+
+/** Re-checks the permissions when the person comes back to this tab, at most every 30 seconds. */
+export const startAccessWatch = () => {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void refreshAccessNow(30_000);
+  });
 };
 
 /** Holds at least one of the codes? Otherwise /forbidden. */

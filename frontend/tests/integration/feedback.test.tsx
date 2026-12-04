@@ -39,7 +39,7 @@ describe('feedback for the person', () => {
     server.use(http.get(revenue, () => HttpResponse.json({ status: 401, message: 'Token expired' }, { status: 401 })));
     store.dispatch({ type: 'auth/setSession', payload: hqSession(['reports.view_all']) });
     await openApp('/hq/dashboard');
-    expect(await screen.findByText('Your session has expired. Please sign in again.')).toBeInTheDocument();
+    expect(await screen.findByText('You were signed out. Please sign in again.')).toBeInTheDocument();
     // The app's own router does the redirect; here the session itself must be gone.
     expect(store.getState().auth.token).toBeNull();
   });

@@ -9,6 +9,8 @@ export interface Toast {
   duration: number;
   /** Toasts with the same key are one message: a new one replaces the old instead of stacking. */
   key?: string;
+  /** Counts how often this toast was shown again in place; the card restarts its progress bar on a change. */
+  stamp: number;
 }
 
 export interface ToastOptions {
@@ -32,14 +34,22 @@ const remove = (id: number) => {
 };
 
 const add = (kind: ToastKind, message: string, options: ToastOptions = {}) => {
-  // The same message again (an outage makes many requests fail at once) replaces its toast, so there is one.
-  if (options.key) {
-    const same = toasts.find((t) => t.key === options.key);
-    if (same) remove(same.id);
+  const duration = DURATION[kind];
+  // The same message again (an outage makes many requests fail at once) updates its toast in place, so there is
+  // one card, and it does not slide out and in again each time.
+  const same = options.key ? toasts.find((t) => t.key === options.key) : undefined;
+  if (same) {
+    clearTimeout(timers.get(same.id));
+    toasts = toasts.map((t) => (t.id === same.id ? { ...t, kind, message, duration, stamp: t.stamp + 1 } : t));
+    timers.set(
+      same.id,
+      setTimeout(() => remove(same.id), duration)
+    );
+    emit();
+    return;
   }
   const id = nextId++;
-  const duration = DURATION[kind];
-  toasts = [...toasts, { id, kind, message, duration, key: options.key }];
+  toasts = [...toasts, { id, kind, message, duration, key: options.key, stamp: 0 }];
   emit();
   timers.set(
     id,
@@ -51,7 +61,7 @@ const add = (kind: ToastKind, message: string, options: ToastOptions = {}) => {
  * The messages shown at the corner of the screen.
  * - success: something the person did worked ("Product created").
  * - info: something worth knowing that is neither good nor bad ("This sale was already recorded").
- * - warning: it worked or can go on, but needs attention ("Stock changed", "Your session has expired").
+ * - warning: it worked or can go on, but needs attention ("Stock changed", "You were signed out").
  * - error: it did not work, and why ("Cannot reach the server").
  */
 export const toast = {
