@@ -6,7 +6,7 @@ Brief: `../assignment/Senior Technical Assessment_ POS 2026.pdf` (written for F&
 ## Sources of truth (read before changing anything)
 - `plan/current-plan.md` (local only, git-ignored; may be absent in a clone): what we build (schema, RBAC, API, sale flow, events, frontend, build order M0–M8).
 - `business-logic/`: **shareable** business rules (`business-logic.md`) and implementation plan (`current-implementation.md`). Keep in sync with the local plan, minus anything private.
-- `future-plan/future-plan.md`: documented-only strategy (scaling, Kafka, microservices, offline POS). Never implement from it unless asked.
+- `business-logic/ARCHITECTURE.md`: the architecture document (deliverable): Part A is the system as built, Part B is documented-only strategy (scaling, microservices, offline POS). Never implement from Part B unless asked. Keep it a clean deliverable: open questions go in chat, never in the file.
 - `schema-design/`: `schema.sql` + `indexing.sql` (validated DDL), `schema.md`, `dbdiagram.dbml` → public ERD https://dbdiagram.io/d/6b0fc4136693da12cf1c8434
 
 ## Workflow
@@ -20,7 +20,7 @@ Brief: `../assignment/Senior Technical Assessment_ POS 2026.pdf` (written for F&
 - Verify before reporting done: backend `npm run typecheck && npm run build`, frontend `npm run build && npm run lint`, and actually run what you changed.
 
 ## Layout
-`backend/` Express + TS API · `frontend/` React + TS (Vite) · `schema-design/` · `business-logic/` · `future-plan/` · `docs/` (M8) · `plan/` (local only).
+`backend/` Express + TS API · `frontend/` React + TS (Vite) · `schema-design/` · `business-logic/` · `docs/` · `plan/` (local only).
 Each project has its own `CLAUDE.md`, `README.md`, `.env.example`, `.gitignore`.
 
 ## Cross-cutting rules

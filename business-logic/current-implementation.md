@@ -1,6 +1,6 @@
 # OutletPOS — Current Implementation Plan
 
-How the business rules in [`business-logic.md`](./business-logic.md) are built. Schema: [`../schema-design/`](../schema-design) ([public ERD](https://dbdiagram.io/d/6b0fc4136693da12cf1c8434)). Scaling, microservices and offline strategy: [`../future-plan/future-plan.md`](../future-plan/future-plan.md).
+How the business rules in [`business-logic.md`](./business-logic.md) are built. Schema: [`../schema-design/`](../schema-design) ([public ERD](https://dbdiagram.io/d/6b0fc4136693da12cf1c8434)). Architecture, scaling, microservices and offline strategy: [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
 ## 1. Stack & repository
 | Part | Choice |
@@ -16,8 +16,7 @@ outlet-pos/
 ├── backend/          API
 ├── frontend/         web app (HQ console + Outlet console)
 ├── schema-design/    schema.sql · indexing.sql · schema.md · dbdiagram.dbml
-├── business-logic/   business rules + this plan
-├── future-plan/      scaling, microservices, offline strategy → docs/ARCHITECTURE.md
+├── business-logic/   business rules, this plan, ARCHITECTURE.md (design, scaling, microservices, offline)
 └── README.md
 ```
 
