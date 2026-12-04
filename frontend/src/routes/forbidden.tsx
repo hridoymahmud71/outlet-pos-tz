@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
 import { ShieldAlert } from 'lucide-react';
 import { useSignOut } from '@/features/auth/hooks';
 import { cn } from '@/lib/cn';
+import { refreshAccessNow } from '@/lib/guards';
 import { firstOpenPath } from '@/lib/landing';
 import { useAppSelector } from '@/store/hooks';
 import { Button } from '@/components/ui/Button';
@@ -17,6 +19,10 @@ function Forbidden() {
   const router = useRouter();
   const signOut = useSignOut();
   const { user, permissions } = useAppSelector((state) => state.auth);
+  // This page may be reached with permissions saved a while ago: look again, so the message and the buttons are true.
+  useEffect(() => {
+    void refreshAccessNow(0);
+  }, []);
   // Only offer "home" when there is a page to go to; with no role at all it would just bring them back here.
   const prefix = user?.outlet ? '/outlet/$outletSlug/' : '/hq/';
   const hasHome = !!user && !!firstOpenPath(Object.values(router.routesByPath), prefix, permissions);
