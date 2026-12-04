@@ -10,13 +10,15 @@ interface Props {
   refreshing: boolean;
   /** "Updated 20 s ago" style text, or empty while nothing has loaded. */
   updated: string;
+  /** The page heading; the same bar serves the HQ dashboard and an outlet's summary. */
+  title?: string;
 }
 
 /** The range switch and the "recompute now" button. Presentational. */
-export function DashboardToolbar({ days, onDays, onRefresh, refreshing, updated }: Props) {
+export function DashboardToolbar({ days, onDays, onRefresh, refreshing, updated, title = 'Dashboard' }: Props) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h2 className="page-title">Dashboard</h2>
+      <h2 className="page-title">{title}</h2>
       <div className="flex flex-wrap items-center gap-3">
         {updated && <span className="text-xs text-muted">{updated}</span>}
         <div role="group" aria-label="Range" className="inline-flex overflow-hidden rounded-ui border border-border">
