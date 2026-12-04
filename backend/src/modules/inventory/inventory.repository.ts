@@ -40,7 +40,8 @@ class InventoryRepository {
     };
     const [rows, count] = await Promise.all([
       sequelize.query<StockRow>(
-        `${SELECT}${FROM}${where} ORDER BY p.name ASC LIMIT :limit OFFSET :offset`,
+        // The id breaks ties between equal names, so paging never repeats or skips a product.
+        `${SELECT}${FROM}${where} ORDER BY p.name ASC, p.id ASC LIMIT :limit OFFSET :offset`,
         { replacements: { ...replacements, limit, offset }, type: QueryTypes.SELECT }
       ),
       sequelize.query<{ total: string }>(`SELECT COUNT(*) AS total${FROM}${where}`, {

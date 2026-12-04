@@ -203,6 +203,24 @@ describe('inventory', () => {
       expect(okRes.body.meta.totalItems).toBe(1);
     });
 
+    it('pages through products with equal names without repeating or skipping any', async () => {
+      const name = `Twin ${uid()}`;
+      const made: string[] = [];
+      for (let i = 0; i < 5; i += 1) made.push((await newAssigned(outlet.slug, { name })).slug);
+      const seen: string[] = [];
+      for (let page = 1; page <= 3; page += 1) {
+        const res = await api()
+          .get(`/api/v1/outlets/${outlet.slug}/inventory`)
+          .query({ search: name, limit: 2, page })
+          .set(bearer(manager.token))
+          .expect(200);
+        seen.push(...res.body.data.map((p: { product_slug: string }) => p.product_slug));
+        expect(res.body.meta.totalItems).toBe(5);
+      }
+      expect(seen).toHaveLength(5);
+      expect(new Set(seen)).toEqual(new Set(made));
+    });
+
     it('only shows the outlet its own stock and rejects bad filters', async () => {
       const product = await newAssigned();
       const other = await api()
