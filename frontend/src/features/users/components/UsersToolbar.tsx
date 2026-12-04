@@ -8,18 +8,21 @@ interface Props {
   filters: UserFilters;
   onFilters: (patch: Partial<UserFilters>) => void;
   onCreate: () => void;
+  /** The page heading and the create button; head office says Users, an outlet says Staff. */
+  title?: string;
+  newLabel?: string;
 }
 
 /** Search and active filter plus the "new user" action. */
-export function UsersToolbar({ filters, onFilters, onCreate }: Props) {
+export function UsersToolbar({ filters, onFilters, onCreate, title = 'Users', newLabel = 'New user' }: Props) {
   const [searchText, setSearchText] = useDebouncedField(filters.search, (search) => onFilters({ search }));
 
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="page-title">Users</h2>
+        <h2 className="page-title">{title}</h2>
         <Button onClick={onCreate}>
-          <Plus className="size-4" /> New user
+          <Plus className="size-4" /> {newLabel}
         </Button>
       </div>
 

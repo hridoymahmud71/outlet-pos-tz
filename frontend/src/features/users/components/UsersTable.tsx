@@ -9,10 +9,12 @@ interface Props {
   users: StaffUser[];
   onEdit: (user: StaffUser) => void;
   onRoles: (user: StaffUser) => void;
+  detailLinks?: boolean;
+  rolesLockedReason?: (user: StaffUser) => string | null;
 }
 
 /** Presentational: renders rows and reports clicks. No queries, no page state. */
-export function UsersTable({ users, onEdit, onRoles }: Props) {
+export function UsersTable({ users, onEdit, onRoles, detailLinks = true, rolesLockedReason }: Props) {
   return (
     <div className="table-wrap">
       <table className="table">
@@ -34,13 +36,17 @@ export function UsersTable({ users, onEdit, onRoles }: Props) {
                 <div className="flex items-center gap-3">
                   <EntityImage kind="user" />
                   <div className="min-w-0">
-                    <Link
-                      to="/hq/users/$username"
-                      params={{ username: user.username }}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      {user.name}
-                    </Link>
+                    {detailLinks ? (
+                      <Link
+                        to="/hq/users/$username"
+                        params={{ username: user.username }}
+                        className="font-medium text-primary hover:underline"
+                      >
+                        {user.name}
+                      </Link>
+                    ) : (
+                      <span className="font-medium">{user.name}</span>
+                    )}
                     <div className="text-xs text-muted">
                       {user.username} · {user.email}
                     </div>
@@ -61,7 +67,12 @@ export function UsersTable({ users, onEdit, onRoles }: Props) {
                   <Button variant="ghost" onClick={() => onEdit(user)}>
                     Edit
                   </Button>
-                  <Button variant="ghost" onClick={() => onRoles(user)}>
+                  <Button
+                    variant="ghost"
+                    disabled={!!rolesLockedReason?.(user)}
+                    title={rolesLockedReason?.(user) ?? undefined}
+                    onClick={() => onRoles(user)}
+                  >
                     Roles
                   </Button>
                 </div>

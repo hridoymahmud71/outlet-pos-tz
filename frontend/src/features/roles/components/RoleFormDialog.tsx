@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { applyApiError } from '@/lib/forms';
+import type { Scope } from '@/lib/scope';
+import { useAppSelector } from '@/store/hooks';
 import type { Role } from '@/types/api';
 import { ErrorState, LoadingState } from '@/components/common/PageStates';
 import { Button } from '@/components/ui/Button';
@@ -12,38 +14,43 @@ import { roleFormSchema, type RoleFormValues } from '../schemas';
 import { PermissionMatrix } from './PermissionMatrix';
 
 interface Props {
+  scope: Scope;
   open: boolean;
   /** The role to edit (or view, when it is a system role); undefined to create a new one. */
   role?: Role;
   onClose: () => void;
 }
 
-export function RoleFormDialog({ open, role, onClose }: Props) {
+export function RoleFormDialog({ scope, open, role, onClose }: Props) {
   const title = !role ? 'New role' : role.is_system ? role.name : `Edit ${role.name}`;
   return (
     <Modal isOpen={open} title={title} onClose={onClose}>
       {/* Mounted only while open, so the form starts fresh every time. */}
-      <RoleForm role={role} onClose={onClose} />
+      <RoleForm scope={scope} role={role} onClose={onClose} />
     </Modal>
   );
 }
 
-function RoleForm({ role, onClose }: Pick<Props, 'role' | 'onClose'>) {
-  const permissions = usePermissions();
+function RoleForm({ scope, role, onClose }: Pick<Props, 'scope' | 'role' | 'onClose'>) {
+  const permissions = usePermissions(scope);
   if (permissions.isPending) return <LoadingState label="Loading permissions" />;
   if (permissions.isError) return <ErrorState error={permissions.error} onRetry={() => void permissions.refetch()} />;
-  return <RoleFormBody role={role} catalog={permissions.data} onClose={onClose} />;
+  return <RoleFormBody scope={scope} role={role} catalog={permissions.data} onClose={onClose} />;
 }
 
 function RoleFormBody({
+  scope,
   role,
   catalog,
   onClose,
-}: Pick<Props, 'role' | 'onClose'> & { catalog: NonNullable<ReturnType<typeof usePermissions>['data']> }) {
+}: Pick<Props, 'scope' | 'role' | 'onClose'> & { catalog: NonNullable<ReturnType<typeof usePermissions>['data']> }) {
   const readOnly = !!role?.is_system;
   const [formError, setFormError] = useState<string | null>(null);
-  const create = useCreateRole();
-  const update = useUpdateRole(role?.slug ?? '');
+  const create = useCreateRole(scope);
+  const update = useUpdateRole(scope, role?.slug ?? '');
+  // An outlet manager can only hand out the permissions they hold; head office is not limited.
+  const held = useAppSelector((state) => state.auth.permissions);
+  const allowed = scope.kind === 'outlet' ? held : undefined;
   const saving = create.isPending || update.isPending;
 
   const {
@@ -84,7 +91,13 @@ function RoleFormBody({
         name="permissions"
         render={({ field }) => (
           <div>
-            <PermissionMatrix permissions={catalog} value={field.value} onChange={field.onChange} disabled={readOnly} />
+            <PermissionMatrix
+              permissions={catalog}
+              value={field.value}
+              onChange={field.onChange}
+              disabled={readOnly}
+              allowed={allowed}
+            />
             {errors.permissions && (
               <p role="alert" className="field-error">
                 {errors.permissions.message}

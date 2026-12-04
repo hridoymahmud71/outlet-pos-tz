@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { applyApiError } from '@/lib/forms';
+import type { Scope } from '@/lib/scope';
+import { useAppSelector } from '@/store/hooks';
 import type { StaffUser } from '@/types/api';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -17,17 +19,18 @@ import {
 import { RolePicker } from './RolePicker';
 
 interface Props {
+  scope: Scope;
   open: boolean;
   /** The user to edit, or undefined to create a new one. */
   user?: StaffUser;
   onClose: () => void;
 }
 
-export function UserFormDialog({ open, user, onClose }: Props) {
+export function UserFormDialog({ scope, open, user, onClose }: Props) {
   return (
-    <Modal isOpen={open} title={user ? `Edit ${user.name}` : 'New HQ user'} onClose={onClose}>
+    <Modal isOpen={open} title={user ? `Edit ${user.name}` : scope.kind === 'hq' ? 'New HQ user' : 'New staff member'} onClose={onClose}>
       {/* Mounted only while open, so the form starts fresh every time. */}
-      {user ? <EditUserForm user={user} onClose={onClose} /> : <CreateUserForm onClose={onClose} />}
+      {user ? <EditUserForm scope={scope} user={user} onClose={onClose} /> : <CreateUserForm scope={scope} onClose={onClose} />}
     </Modal>
   );
 }
@@ -50,9 +53,9 @@ const Actions = ({ onClose, pending, label }: { onClose: () => void; pending: bo
   </div>
 );
 
-function CreateUserForm({ onClose }: Pick<Props, 'onClose'>) {
+function CreateUserForm({ scope, onClose }: Pick<Props, 'scope' | 'onClose'>) {
   const [formError, setFormError] = useState<string | null>(null);
-  const create = useCreateUser();
+  const create = useCreateUser(scope);
   const {
     register,
     control,
@@ -89,16 +92,18 @@ function CreateUserForm({ onClose }: Pick<Props, 'onClose'>) {
       <Controller
         control={control}
         name="role_slugs"
-        render={({ field }) => <RolePicker value={field.value} onChange={field.onChange} />}
+        render={({ field }) => <RolePicker scope={scope} value={field.value} onChange={field.onChange} />}
       />
       <Actions onClose={onClose} pending={create.isPending} label="Create user" />
     </form>
   );
 }
 
-function EditUserForm({ user, onClose }: { user: StaffUser; onClose: () => void }) {
+function EditUserForm({ scope, user, onClose }: { scope: Scope; user: StaffUser; onClose: () => void }) {
   const [formError, setFormError] = useState<string | null>(null);
-  const update = useUpdateUser(user.username);
+  const update = useUpdateUser(scope, user.username);
+  // Nobody can lock themselves out: the server refuses it, so the switch is off for your own account.
+  const isMe = useAppSelector((state) => state.auth.user?.username) === user.username;
   const {
     register,
     handleSubmit,
@@ -136,10 +141,11 @@ function EditUserForm({ user, onClose }: { user: StaffUser; onClose: () => void 
         error={errors.password?.message}
         {...register('password')}
       />
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" {...register('is_active')} />
+      <label className="flex items-center gap-2 text-sm has-[:disabled]:opacity-60">
+        <input type="checkbox" disabled={isMe} {...register('is_active')} />
         Active (can sign in)
       </label>
+      {isMe && <p className="-mt-2 text-xs text-muted">You cannot deactivate your own account.</p>}
       <Actions onClose={onClose} pending={update.isPending} label="Save changes" />
     </form>
   );

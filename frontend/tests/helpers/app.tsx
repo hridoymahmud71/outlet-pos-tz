@@ -48,11 +48,12 @@ export const hqSession = (permissions: string[]): LoginResult => ({
 /** A signed-in outlet user (a cashier by default). */
 export const outletSession = (
   permissions: string[] = ['pos.sell'],
-  outlet: { slug: string; name: string; status: OutletStatus } = { slug: 'gulshan', name: 'Gulshan', status: 'ACTIVE' }
+  outlet: { slug: string; name: string; status: OutletStatus } = { slug: 'gulshan', name: 'Gulshan', status: 'ACTIVE' },
+  username = 'gulshan-cashier'
 ): LoginResult => ({
   token: 'outlet-token',
   expires_at: '2030-01-01T00:00:00Z',
-  user: { username: 'gulshan-cashier', name: 'Gulshan Cashier', email: 'c@x.test', outlet, roles: [] },
+  user: { username, name: 'Gulshan Cashier', email: 'c@x.test', outlet, roles: [] },
   permissions,
 });
 

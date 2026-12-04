@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { rolesPath, type Scope } from '@/lib/scope';
 import type { ApiSuccess, PermissionInfo, Role } from '@/types/api';
 
 export interface RoleInput {
@@ -6,19 +7,26 @@ export interface RoleInput {
   permissions: string[];
 }
 
-/** The HQ role list (needs hq.roles.manage). */
-export const listHqRoles = async () => (await api.get<ApiSuccess<Role[]>>('/hq/roles')).data.data;
+/** The roles of head office or of one outlet, depending on the scope. */
+export const listRoles = async (scope: Scope) => (await api.get<ApiSuccess<Role[]>>(rolesPath(scope))).data.data;
 
-/** The fixed permission catalog, with a description for each code. */
-export const listPermissions = async () =>
-  (await api.get<ApiSuccess<PermissionInfo[]>>('/permissions')).data.data;
+/**
+ * The fixed permission catalog, with a description for each code. An outlet's roles can hold outlet
+ * permissions only, so for an outlet the server is asked for just those.
+ */
+export const listPermissions = async (scope: Scope) =>
+  (
+    await api.get<ApiSuccess<PermissionInfo[]>>('/permissions', {
+      params: scope.kind === 'outlet' ? { scope: 'OUTLET' } : undefined,
+    })
+  ).data.data;
 
-export const createHqRole = async (input: RoleInput) =>
-  (await api.post<ApiSuccess<Role>>('/hq/roles', input)).data.data;
+export const createRole = async (scope: Scope, input: RoleInput) =>
+  (await api.post<ApiSuccess<Role>>(rolesPath(scope), input)).data.data;
 
-export const updateHqRole = async (slug: string, input: Partial<RoleInput>) =>
-  (await api.patch<ApiSuccess<Role>>(`/hq/roles/${slug}`, input)).data.data;
+export const updateRole = async (scope: Scope, slug: string, input: Partial<RoleInput>) =>
+  (await api.patch<ApiSuccess<Role>>(`${rolesPath(scope)}/${slug}`, input)).data.data;
 
-export const deleteHqRole = async (slug: string) => {
-  await api.delete(`/hq/roles/${slug}`);
+export const deleteRole = async (scope: Scope, slug: string) => {
+  await api.delete(`${rolesPath(scope)}/${slug}`);
 };
