@@ -36,6 +36,10 @@ class RolesService {
       actorPermissions,
       input.permissions ?? []
     );
+    // Two roles with one name cannot be told apart in a list or a picker, so a name is used once per place.
+    if (await rolesRepository.nameExists(ctx.outletId, input.name)) {
+      throw createError(409, 'A role with this name already exists');
+    }
     const slug = await uniqueSlug(input.name, (candidate) =>
       rolesRepository.slugExists(ctx.outletId, candidate)
     );
@@ -67,6 +71,9 @@ class RolesService {
     input: UpdateRoleInput
   ): Promise<RoleView> {
     const role = await this.getEditable(ctx, actorPermissions, slug);
+    if (input.name && (await rolesRepository.nameExists(ctx.outletId, input.name, role.id))) {
+      throw createError(409, 'A role with this name already exists');
+    }
     const permissionIds = input.permissions
       ? await this.resolvePermissions(ctx, actorPermissions, input.permissions)
       : undefined;

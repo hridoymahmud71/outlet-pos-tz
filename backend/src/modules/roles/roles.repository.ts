@@ -1,4 +1,4 @@
-import { Transaction } from 'sequelize';
+import { col, fn, Op, Transaction, where } from 'sequelize';
 import { Permission, Role, RolePermission, UserRole } from '../../models';
 import { Scope } from '../../constants/status.constant';
 
@@ -50,6 +50,18 @@ class RolesRepository {
         ['name', 'ASC'],
       ],
     });
+  }
+
+  /** Is this name taken in the same place (head office, or one outlet), ignoring upper and lower case? */
+  nameExists(outletId: number | null, name: string, exceptRoleId?: number, transaction?: Transaction) {
+    return Role.count({
+      where: {
+        outlet_id: outletId,
+        [Op.and]: [where(fn('lower', col('name')), name.trim().toLowerCase())],
+        ...(exceptRoleId ? { id: { [Op.ne]: exceptRoleId } } : {}),
+      },
+      transaction,
+    }).then((n) => n > 0);
   }
 
   slugExists(outletId: number | null, slug: string, transaction?: Transaction) {
