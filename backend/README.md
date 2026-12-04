@@ -170,7 +170,7 @@ Rate limits are counted per client IP and answer `429` in the usual envelope, wi
 | Any request that changes data (`POST`, `PUT`, `PATCH`, `DELETE`) | 120 per minute |
 | `POST /outlets/:slug/sales` | 60 per minute |
 | `/reports/*` | 30 per minute |
-| `POST /auth/login` | 20 per 15 minutes |
+| `POST /auth/login` | 20 failed attempts per 15 minutes (successful sign-ins do not count) |
 
 - Behind a host's proxy the client IP comes from `X-Forwarded-For`. `TRUST_PROXY` must equal the number of proxies in front of the API, or all visitors look like one address and share one budget (too high lets a client pick its own IP).
 - Search text is escaped before it reaches `ILIKE`, so `%` and `_` typed by a visitor are plain characters (`utils/like.utils.ts`).

@@ -8,8 +8,8 @@ export interface PageParams {
 }
 
 export const paginationQuerySchema = yup.object({
-  page: yup.number().integer().min(1).default(1),
-  limit: yup.number().integer().min(1).max(100).default(20),
+  page: yup.number().typeError('page must be a number').integer().min(1).default(1),
+  limit: yup.number().typeError('limit must be a number').integer().min(1).max(100).default(20),
   search: yup.string().trim().max(100).optional(),
 });
 

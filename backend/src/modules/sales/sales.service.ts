@@ -133,6 +133,7 @@ class SalesService {
             unit_price: fromCents(unitCents),
             line_total: fromCents(unitCents * quantity),
             slug: line.slug,
+            name: line.name,
           };
         });
 
@@ -153,7 +154,7 @@ class SalesService {
             );
             throw createError(409, 'Not enough stock', {
               errors: [
-                `${item.slug}: requested ${item.quantity}, available ${available}`,
+                `${item.name}: requested ${item.quantity}, available ${available}`,
               ],
             });
           }
