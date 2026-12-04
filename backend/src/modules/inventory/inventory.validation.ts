@@ -28,7 +28,7 @@ export const adjustStockSchema = yup
       .max(MAX_UNITS)
       .notOneOf([0], 'change cannot be 0')
       .optional(),
-    low_stock_threshold: yup.number().integer().min(0).max(MAX_UNITS).optional(),
+    low_stock_threshold: yup.number().typeError('low_stock_threshold must be a number').integer().min(0).max(MAX_UNITS).optional(),
   })
   .test(
     'at-least-one',

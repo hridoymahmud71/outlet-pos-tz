@@ -14,6 +14,13 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction
 ) => {
+  // A body that is not valid JSON: say so plainly instead of repeating the parser's own wording.
+  if (isHttpError(err) && (err as { type?: string }).type === 'entity.parse.failed') {
+    const body: ApiErrorResponse = { status: 400, message: 'The request body is not valid JSON.' };
+    res.status(400).json(body);
+    return;
+  }
+
   if (isHttpError(err) && err.expose) {
     const body: ApiErrorResponse = { status: err.status, message: err.message };
     const errors = (err as { errors?: unknown }).errors;

@@ -10,6 +10,8 @@ interface LimiterOptions {
   skip?: (req: Request) => boolean;
   /** Only for tests of the limiter itself: every other test runs without limits. */
   enforceInTest?: boolean;
+  /** Count only requests that failed (status 400 and above), so a success never uses up the budget. */
+  failuresOnly?: boolean;
 }
 
 /**
@@ -17,12 +19,13 @@ interface LimiterOptions {
  * Counted per client IP (see TRUST_PROXY for how the IP is found). Under test the real limiters are off so the
  * suites can log in and call the API freely; the limiter tests build their own with a tiny limit.
  */
-export const createLimiter = ({ windowMs, limit, message, skip, enforceInTest }: LimiterOptions) =>
+export const createLimiter = ({ windowMs, limit, message, skip, enforceInTest, failuresOnly }: LimiterOptions) =>
   rateLimit({
     windowMs,
     limit,
     standardHeaders: true,
     legacyHeaders: false,
+    skipSuccessfulRequests: failuresOnly ?? false,
     skip: (req) => (ENV_CONFIG.NODE_ENV === 'test' && !enforceInTest) || (skip?.(req) ?? false),
     message: { status: 429, message },
   });
@@ -32,11 +35,15 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 export const skipHealthCheck = (req: Request) => req.path.endsWith('/health');
 export const skipSafeMethods = (req: Request) => SAFE_METHODS.has(req.method);
 
-/** Slows password guessing. */
+/**
+ * Slows password guessing. Only failed attempts count: a shop where twenty people sign in at the start of a shift
+ * from one address must not lock itself out, while someone guessing passwords still hits the limit.
+ */
 export const loginRateLimiter = createLimiter({
   windowMs: 15 * MINUTE,
   limit: 20,
   message: 'Too many login attempts. Try again in a few minutes.',
+  failuresOnly: true,
 });
 
 /** Everything under /api: generous, it only stops a runaway client or a crude flood. The health check is left out. */

@@ -20,7 +20,7 @@ export const revenueQuerySchema = yup.object(rangeFields);
 
 export const topProductsQuerySchema = yup.object({
   ...rangeFields,
-  limit: yup.number().integer().min(1).max(20).default(5),
+  limit: yup.number().typeError('limit must be a number').integer().min(1).max(20).default(5),
 });
 
 export const outletSummaryQuerySchema = yup.object(rangeFields);
