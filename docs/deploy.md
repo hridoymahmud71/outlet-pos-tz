@@ -32,10 +32,14 @@ Run these once from your own machine, with the Neon values in `backend/.env` (ne
 cd backend
 npm run migrate:up
 npm run admin:create -- --name "Your Name" --email you@example.com --username you
-npm run seed:demo        # optional: demo outlets, staff, catalog, stock
+npm run seed:all -- --scale small   # optional demo: outlets, people, catalog, stock, sales history and audit log
 ```
 
-`admin:create` asks for the password without echoing it. For the demo seed, `DEMO_USER_PASSWORD` is the shared
+`admin:create` is for a real first admin and asks for the password without echoing it. The demo seed already creates the
+`admin` user (and one account for each permission level, see `backend/README.md`), so skip `admin:create` when you seed.
+`seed:all` runs the three seed steps in order, including the audit log, so there is nothing else to remember. Over the
+internet to Neon each sale is many round trips: `small` takes about a minute, `medium` a good deal longer, so I
+would seed the live database with `small`. For the demo seed, `DEMO_USER_PASSWORD` is the shared
 password of the demo users. If you also set `VITE_DEMO_PASSWORD` to the same value, the login page lists the demo
 accounts. That value is public in the built site, so use a throwaway password and leave it out in a real deployment.
 

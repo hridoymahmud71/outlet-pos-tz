@@ -2,7 +2,7 @@
 # Needs a .env next to this file (copy .env.example). The web app is then at http://localhost:8080.
 #
 # Start order:  db (healthy) -> migrate (runs once, must succeed) -> api (healthy) -> web
-# Demo data is opt-in:  docker compose --profile seed run --rm seed
+# Demo data is opt-in (outlets, catalog, people, sales history and audit log):  docker compose --profile seed run --rm seed
 
 name: outletpos
 
@@ -87,7 +87,7 @@ services:
   seed:
     profiles: ["seed"]
     image: outletpos-api
-    command: ["node", "dist/scripts/seedDemo.js"]
+    command: ["node", "dist/scripts/seedAll.js", "--scale", "${SEED_SCALE:-medium}"]
     environment:
       <<: *api-environment
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?Set DEMO_USER_PASSWORD in .env to seed demo users}
