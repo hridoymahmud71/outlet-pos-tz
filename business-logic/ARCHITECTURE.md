@@ -201,7 +201,7 @@ Part A described the system. This table lists, piece by piece, what it does toda
 | **Indexes** | Every list, filter and search has one; trigram indexes for text search; `fillfactor 80` on the two tables updated on every sale. | Re-check with `EXPLAIN` as data grows. |
 
 The honest short version: **everything that is hard to change later is already right** (transactions, constraints, ids, idempotency,
-events, module boundaries). What is missing is mostly operations: a second instance, backups and a replica, a message broker.
+events, module boundaries). What is missing is mostly operations: a second instance, backups and a replica, Kafka.
 
 ## 11. The numbers
 
@@ -229,10 +229,14 @@ Think of it as a ladder. Take the next rung only when its signal shows.
 | **Day one in production** | Managed Postgres with automatic backups, point-in-time recovery, a standby for failover, and a restore drill. Target: lose at most minutes of data, be back in under 15 minutes. | Going live. |
 | **More API instances** | A connection pooler (PgBouncer) in front of the database. | Connections near the limit. |
 | **Reports load the main database** | A read replica for reports, audit and sales lists. Selling and stock changes stay on the primary. A few seconds of lag is fine for a report. | Dashboards slow down tills. |
-| **Tables reach tens of millions of rows** | Monthly partitions, audit log first, then sales. Old partitions are archived. Dashboards keep reading the small summary table. | Years at 10 outlets, months at 100. |
+| **Tables reach tens of millions of rows** | Monthly partitions, audit log first, then sales. Partitions older than 12 months are archived. Dashboards keep reading the small summary table. | Years at 10 outlets, months at 100. |
 | **Hundreds of outlets** | Shard by outlet. Every sale touches exactly one outlet, so it splits cleanly. HQ reports come from a warehouse. | Thousands of sales a second. |
 
-Bigger hardware comes before any distributed trick.
+**We scale out, not up.** The API keeps no state of its own, so capacity comes from adding containers. The database scales out in three ways:
+read replicas take the reads, partitions keep history manageable, and sharding by outlet spreads the writes. We do not rely on ever-bigger machines.
+
+**Retention.** Detailed sales and audit lines stay in the main database for **12 months**. Older months are detached as whole partitions and archived to cheap
+storage, not deleted. The daily summary table is tiny and is kept forever, so old reports still work.
 
 ### b. Reporting performance
 
@@ -272,26 +276,54 @@ already safe on any instance.
 
 ### d. How the architecture evolves
 
-```
-Phase 1  modular monolith (today)
-   ↓  signal: lost events matter, or a second instance
-Phase 2  transactional outbox + a separate worker process
-   ↓  signal: several consumers or teams
-Phase 3  outbox publishes to a message broker; listeners become consumers
-   ↓  signal: team or scaling boundaries
-Phase 4  extract services one at a time (reporting first)
-   ↓  signal: unreliable store networks
-Phase 5  offline-first store edge
+```mermaid
+flowchart LR
+    P1["Phase 1<br/>Modular monolith<br/>(today)"] -->|"a second API instance,<br/>or lost events matter"| P2["Phase 2<br/>Outbox table<br/>+ worker process"]
+    P2 -->|"several consumers<br/>or teams"| P3["Phase 3<br/>Outbox publishes<br/>to Kafka"]
+    P3 -->|"team or scaling<br/>boundaries"| P4["Phase 4<br/>Extract services<br/>(Reporting first)"]
+    P4 -->|"unreliable<br/>store networks"| P5["Phase 5<br/>Offline-first<br/>store edge"]
 ```
 
 - **Phase 1, today.** Modules own their tables and talk through services or events. Events already carry the shape a broker needs
   (id, type, version, time), so nothing is rewritten later.
 - **Phase 2.** Each sale also writes its events to an `outbox` table *in the same transaction*. A relay publishes them, and listeners
   move to a worker process. After this, no event is lost if a process dies, and API containers only serve requests.
-- **Phase 3.** The relay publishes to a broker. Listeners become consumers that ignore an event id they have seen. Which broker is an open
-  question (see the end).
+- **Phase 3.** The relay publishes to **Kafka**. Listeners become consumers that ignore an event id they have seen, and each service
+  keeps its own consumer group. Kafka distributes facts *after* they are committed; it never decides a sale, which stays one short
+  database transaction. Events are keyed by outlet, so each outlet's events stay in order.
 - **Phase 4.** Extract along existing seams (section 13).
 - **Phase 5.** Offline-first (section 14).
+
+### e. Many outlets, many time zones
+
+Today one business time zone decides which day a sale belongs to. With outlets in several countries, **each outlet gets its own time zone**
+(a `timezone` column on `outlets`). Times stay in UTC in the database. A report day is then the outlet's own day, and a head-office report
+across outlets groups each outlet by its own day. Because the daily summary table is keyed by outlet and day, only the way the day is
+worked out changes, not the table.
+
+### f. A rough monthly cost for 10 outlets
+
+These are **order-of-magnitude estimates** from typical published prices for a mid-priced cloud and may be out of date, so check current pricing
+before quoting them. They show the shape of the bill, not an offer.
+
+*How much data is that?* A sale is about 150 bytes, a sale line about 80, an audit line about 400 (it carries JSON details). So a year at
+10 outlets is roughly 1.2 million sales (0.2 GB), 3.6 million lines (0.3 GB) and 1.6 million audit lines (0.7 GB): about **1.2 GB of data,
+2.5 GB with indexes**. Storage is a rounding error; the bill is about availability, not size.
+
+| Item | What it is | Per month (USD) |
+|---|---|---|
+| Managed PostgreSQL | small instance with a standby for failover, backups and point-in-time recovery | 60 to 150 |
+| API containers | two small containers behind a load balancer | 30 to 70 |
+| Redis | small managed instance (shared cache and rate limits) | 15 to 40 |
+| Web app | static files behind a CDN | 0 to 10 |
+| Logs and monitoring | a hosted tier or a small self-run stack | 0 to 50 |
+| Backups and archive storage | database backups, archived partitions | 5 to 20 |
+| **Total for 10 outlets, today's design plus high availability** | | **about 110 to 340** |
+| Kafka, when Phase 3 is reached | a small managed cluster is the largest single item | add 100 to 300 |
+| Read replica, when reports need it | one more database instance | add 50 to 120 |
+
+Roughly **a few hundred dollars a month**, which is roughly 0.40 to 1.10 dollars per outlet per day. For comparison, today's free-tier demo (Render and Neon) costs
+nothing but is not highly available: one container, a database that pauses when idle, and no standby.
 
 ## 13. Microservices
 
@@ -348,26 +380,50 @@ lines with the prices the till used.
    the idempotency key.
 4. Failures retry with growing delays. Then the till pulls the catalog changes since its version number.
 
+**What works offline, and what does not.**
+
+| | Offline | Why |
+|---|---|---|
+| **Cash sales** | Yes | The money is in the drawer; nothing needs approving. |
+| **Card sales** | **No, online only** | The card must be approved at the moment of sale. An offline approval can later be declined, so we do not take the risk. When offline, the till offers cash only. |
+| **Voiding a sale** | Only a sale made on the same till and still unsynced | Anything already at HQ is voided online. |
+| **Price, product and status changes** | Not made offline | These come from HQ. |
+
+**Receipt numbers offline: temporary numbers that can never clash.** The official receipt sequence (`GUL-000042`) is issued by the server only, so it
+can never have a gap or a duplicate. An offline sale gets a **temporary number from a separate series**, for example `GUL-T02-000123` (outlet, terminal,
+count), printed on the customer's receipt and marked "provisional". It cannot clash with an official number because the format and the counter are different.
+When the sale syncs, the server issues the next official number and stores both. From then on the customer can quote either one, and a return or void
+finds the sale by both. The till can also reprint the receipt with the official number.
+
+**Stock offline: sales are deltas, and everything is added up on the server.** Stock is never copied as "the quantity is 5". Every change is an
+**operation**: a sale takes away, a void gives back, a manual adjustment adds or removes. So:
+
+- An offline sale syncs as "minus 2 of this product" and is applied to whatever the server holds now, **in addition to** anything else that has happened.
+  Sales are facts (the goods already left), so stock never drops below zero; any shortfall is recorded for a manager to reconcile.
+- **HQ or a manager setting stock** works the same way: the screen offers "add" or "remove", and an exact count ("stocktake") is turned into a change using the server's
+  figure at that moment. It never overwrites the sales still on their way from an offline till.
+- **Who may change stock** is a permission (`inventory.manage`). HQ staff need it plus `outlets.access` to work inside an outlet. Each change is audited with who made it.
+- **When stock is shown, so is how fresh it is.** An outlet with tills that have unsynced sales shows a "pending offline sales" marker, so a person setting stock
+  knows the figure may still move.
+- **Consolidation.** Once a till syncs, the server replays its sales in time order and reports anything odd to a manager as a **discrepancy report**: sales that
+  took stock below zero, prices that differ from today's (the charged price is kept), and tills that have been offline too long.
+
 **Conflict rules:**
 
 - Sales are append-only, so they cannot conflict.
-- Stock changes travel as **changes** ("minus 2"), never as a state ("quantity is 5"), so changes from different tills add up correctly.
 - Products, prices and status: **HQ wins**; the till treats them as read-only.
 - Held carts never leave the till.
 
-**Receipt numbers offline.** Numbers must stay sequential per outlet. The store hub (section 14b) keeps issuing the outlet's numbers over the
-store network. If the hub is unreachable, the till uses a labelled temporary number (for example `GUL-T02-OFF-000123`), and HQ assigns the
-official number when it syncs. Both are kept.
-
 **Security:** each terminal is registered and has a device token; the cashier switches users with a local PIN.
 
-**Risks stated honestly:** two tills can sell the last item at the same moment while offline (the discrepancy report handles it); a card
-payment approved offline by the card terminal can later be declined (a policy decision, see the questions).
+**Risks stated honestly:** two tills can sell the last item at the same moment while offline (the discrepancy report handles it); a till that stays
+offline for days shows stale prices (a maximum offline duration forces a sync).
 
 ### b. POS and KDS working together while offline
 
-In this clothing-retail version, the "KDS" is whatever in-store screen consumes orders: a **stockroom pick display**, a **customer-facing
-display**, or another till. (In the F&B original it is the kitchen display.)
+**KDS** stands for *Kitchen Display System*: in the F&B original of this brief, the screen in the kitchen that shows the orders the POS sends, so the
+cooks can accept and finish them. This build is for clothing retail, where the same idea is any in-store screen that receives work from the till: a
+**stockroom pick display** (fetch these items), a **customer-facing display**, or another till. The design below works for all of them, kitchen included.
 
 **Store hub.** A small always-on computer on the store's local network (a mini PC, a Raspberry Pi, or a designated till) runs a message
 broker and a small local database (SQLite). Devices find it automatically on the local network, so it needs no internet.
@@ -376,14 +432,14 @@ broker and a small local database (SQLite). Devices find it automatically on the
   (WebSocket), unlike the one-way live updates the web app uses.
 - **Nothing is lost.** Every message has an id and a per-outlet sequence number, and the hub stores them. A device that reconnects asks for
   everything after its last number.
-- **The hub is also the store's authority while offline.** It issues receipt numbers, keeps one shared stock view across tills (which stops
-  most overselling), and is the single, ordered uplink to HQ when the internet returns.
+- **The hub is also the store's local authority while offline.** It keeps one shared stock view across tills (which stops most overselling), and is the
+  single, ordered uplink to HQ when the internet returns. It does not issue official receipt numbers; those always come from the server.
 
 **If something fails:**
 
 | Failure | What happens |
 |---|---|
-| Hub down | Each till works alone with its own outbox and temporary receipt numbers; displays fall back to printed pick tickets. |
+| Hub down | Each till works alone with its own outbox and its own temporary receipt numbers; displays fall back to printed pick tickets. |
 | Store network down | The same: tills work standalone. |
 | Internet down | Nothing changes in the store. Everything queues and syncs later. |
 
@@ -394,13 +450,13 @@ broker and a small local database (SQLite). Devices find it automatically on the
 | **Sales rate** | about 2 a second at peak | about 20 a second | hundreds a second |
 | **Database** | managed Postgres, standby, backups, replica when needed | replica, PgBouncer, partitions | shard by outlet, warehouse for HQ |
 | **API** | 2 containers behind a load balancer | autoscaling containers, separate workers | orchestrated services, per region |
-| **Events** | outbox and worker | message broker | broker per domain |
+| **Events** | outbox and worker | Kafka | Kafka per domain |
 | **Reports** | summary table, shared cache | replica, monthly rollups | warehouse |
 | **Shape** | modular monolith | monolith plus extracted Reporting | several services, Store Operations last |
 | **Offline** | online-first | store hub and offline sync | offline-first everywhere |
 
 ## 16. What we deliberately do not do
 
-- **Not a message broker, microservices or sharding today.** The load does not justify them; the plan shows how to get there without a rewrite.
+- **Not Kafka, microservices or sharding today.** The load does not justify them; the plan shows how to get there without a rewrite.
 - **No live push notification centre.** Live screen updates are a nice-to-have; polling plus a "refresh" button is the fallback.
 - **Not variants, composite stock, multi-outlet users, partial refunds or a stock ledger.** Documented as future evolution only.
