@@ -130,6 +130,11 @@ const options: swaggerJsdoc.Options = {
           'Insufficient permissions'
         ),
         NotFound: errorResponse('Resource does not exist', 404, 'Not found'),
+        TooManyRequests: errorResponse(
+          'Rate limit reached (per client IP). Retry after the time in the Retry-After header',
+          429,
+          'Too many requests. Slow down and try again in a moment.'
+        ),
         Conflict: errorResponse(
           'State conflict (duplicate, insufficient stock, bad transition)',
           409,

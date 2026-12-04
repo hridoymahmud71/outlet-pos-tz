@@ -1,6 +1,7 @@
 import { fn, col, where as sqlWhere, Op, Transaction, WhereOptions } from 'sequelize';
 import { Outlet, OutletReceiptCounter } from '../../models';
 import { PageParams } from '../../utils/pagination.utils';
+import { containsPattern } from '../../utils/like.utils';
 
 export interface OutletListFilter {
   search?: string;
@@ -36,7 +37,7 @@ class OutletsRepository {
     const where: WhereOptions = {};
     if (filter.statuses.length) where.status = filter.statuses;
     if (filter.search) {
-      const like = { [Op.iLike]: `%${filter.search}%` };
+      const like = { [Op.iLike]: containsPattern(filter.search) };
       Object.assign(where, {
         [Op.or]: [{ name: like }, { code: like }, { slug: like }],
       });

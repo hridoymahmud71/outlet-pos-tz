@@ -1,5 +1,6 @@
 import { QueryTypes } from 'sequelize';
 import { sequelize } from '../../config/database.config';
+import { containsPattern } from '../../utils/like.utils';
 import { PageParams } from '../../utils/pagination.utils';
 
 export interface StockRow {
@@ -36,7 +37,7 @@ class InventoryRepository {
     const where = ` WHERE ${parts.join(' AND ')}`;
     const replacements = {
       outletId,
-      like: filter.search ? `%${filter.search}%` : undefined,
+      like: filter.search ? containsPattern(filter.search) : undefined,
     };
     const [rows, count] = await Promise.all([
       sequelize.query<StockRow>(

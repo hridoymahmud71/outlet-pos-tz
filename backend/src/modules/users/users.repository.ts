@@ -3,6 +3,7 @@ import { sequelize } from '../../config/database.config';
 import { Role, User, UserRole } from '../../models';
 import { PageParams } from '../../utils/pagination.utils';
 import { UserRoleRef } from './users.types';
+import { containsPattern } from '../../utils/like.utils';
 
 class UsersRepository {
   findInContext(
@@ -43,7 +44,7 @@ class UsersRepository {
     if (filter.isActive !== undefined)
       Object.assign(where, { is_active: filter.isActive });
     if (filter.search) {
-      const like = { [Op.iLike]: `%${filter.search}%` };
+      const like = { [Op.iLike]: containsPattern(filter.search) };
       Object.assign(where, {
         [Op.or]: [{ name: like }, { username: like }, { email: like }],
       });
