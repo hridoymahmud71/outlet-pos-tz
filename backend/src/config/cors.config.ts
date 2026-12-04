@@ -9,7 +9,9 @@ import { ENV_CONFIG } from './env.config';
 export const corsOptions: CorsOptions = {
   origin: ENV_CONFIG.ALLOWED_ORIGINS,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Request-Id'],
+  // Lets the browser app read these, to quote a request id in a bug report and to know when to retry.
+  exposedHeaders: ['X-Request-Id', 'Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset'],
   credentials: false,
   maxAge: 600, // browsers may cache preflight results for 10 minutes
 };

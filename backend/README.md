@@ -37,6 +37,7 @@ The app checks them at startup and refuses to start if one is missing or invalid
 | `DB_SSL` | `false` | `true` for hosted Postgres (e.g. Neon) |
 | `DB_POOL_MAX` | `20` | max DB connections per process |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | comma-separated frontend origins (CORS) |
+| `TRUST_PROXY` | `1` | reverse proxies in front of the API (`0` = none). Decides which client IP the rate limits count; see Limits and logging |
 | `JWT_SECRET` | — required | at least 32 characters |
 | `TEST_DB_NAME` | `<DB_NAME>_e2e` | optional: database used by `npm test` (must contain "test") |
 | `JWT_EXPIRES_IN` | `12h` | token lifetime (e.g. `30m`, `12h`, `7d`) |
@@ -129,7 +130,22 @@ npm run test:watch  # re-run on change
 - **Local dev:** the frontend dev server forwards `/api` to the API, so the browser only talks to one origin and there's nothing to configure.
 - **Deployment:** set `ALLOWED_ORIGINS` to the exact frontend URL(s), for example `https://outletpos.vercel.app`. That means scheme + host, plus a port if it isn't the default. A trailing slash is fine.
   - Any origin not on the list gets no CORS headers, so the browser blocks it. Forgetting the live frontend URL here is the usual cause of "blocked by CORS policy".
-- Preflights allow `Content-Type`, `Authorization` and `Idempotency-Key`, and browsers cache them for 10 minutes. Cookies aren't used (bearer tokens), so credentials stay off.
+- Preflights allow `Content-Type`, `Authorization`, `Idempotency-Key` and `X-Request-Id`, and browsers cache them for 10 minutes. The browser may read `X-Request-Id`, `Retry-After` and the `RateLimit-*` headers. Cookies aren't used (bearer tokens), so credentials stay off.
+
+## Limits and logging
+Rate limits are counted per client IP and answer `429` in the usual envelope, with `Retry-After` and `RateLimit-*` headers. They are off under `NODE_ENV=test`.
+
+| Where | Limit |
+|---|---|
+| Every `/api` request (the health check is not counted) | 300 per minute |
+| Any request that changes data (`POST`, `PUT`, `PATCH`, `DELETE`) | 120 per minute |
+| `POST /outlets/:slug/sales` | 60 per minute |
+| `/reports/*` | 30 per minute |
+| `POST /auth/login` | 20 per 15 minutes |
+
+- Behind a host's proxy the client IP comes from `X-Forwarded-For`. `TRUST_PROXY` must equal the number of proxies in front of the API, or all visitors look like one address and share one budget (too high lets a client pick its own IP).
+- Search text is escaped before it reaches `ILIKE`, so `%` and `_` typed by a visitor are plain characters (`utils/like.utils.ts`).
+- Every response carries `X-Request-Id` (a plain id sent by the caller is reused, anything else is replaced). Each request writes one JSON log line: time, id, method, path, status, duration, IP and user id. Query strings, bodies and the `Authorization` header are never logged. The health check is not logged, and nothing is logged under test.
 
 ## Scripts
 | Command | Does |

@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { isHttpError } from 'http-errors';
 import { ApiErrorResponse } from '../types/apiResponse.type';
+import { requestIdOf } from './requestContext.middleware';
 
 /**
  * Single place that turns errors into the response envelope.
@@ -9,7 +10,7 @@ import { ApiErrorResponse } from '../types/apiResponse.type';
  */
 export const errorHandler = (
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ) => {
@@ -23,7 +24,7 @@ export const errorHandler = (
     return;
   }
 
-  console.error('Unhandled error:', err);
+  console.error(`Unhandled error (request ${requestIdOf(res)}, ${req.method} ${req.originalUrl.split('?')[0]}):`, err);
   const body: ApiErrorResponse = {
     status: 500,
     message: 'An unexpected error occurred on the server.',

@@ -2,6 +2,7 @@ import { Op, QueryTypes, Transaction, WhereOptions } from 'sequelize';
 import { sequelize } from '../../config/database.config';
 import { Product, Sale, SaleItem, User } from '../../models';
 import { endOfBusinessDay, startOfBusinessDay } from '../../utils/date.utils';
+import { containsPattern } from '../../utils/like.utils';
 import { PageParams } from '../../utils/pagination.utils';
 
 export interface SellableLine {
@@ -138,8 +139,7 @@ class SalesRepository {
     if (filter.paymentMethod) Object.assign(where, { payment_method: filter.paymentMethod });
     if (filter.search) {
       // A receipt code (or part of it), or a receipt number. % and _ in what was typed are literal.
-      const term = filter.search.trim().replace(/[\\%_]/g, '\\$&');
-      const matches: WhereOptions[] = [{ receipt_code: { [Op.iLike]: `%${term}%` } }];
+      const matches: WhereOptions[] = [{ receipt_code: { [Op.iLike]: containsPattern(filter.search.trim()) } }];
       if (/^\d{1,9}$/.test(filter.search.trim())) matches.push({ receipt_no: Number(filter.search.trim()) });
       Object.assign(where, { [Op.or]: matches });
     }

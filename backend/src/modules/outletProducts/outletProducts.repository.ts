@@ -2,6 +2,7 @@ import { QueryTypes, Transaction } from 'sequelize';
 import { sequelize } from '../../config/database.config';
 import { OutletInventory, OutletProduct } from '../../models';
 import { PageParams } from '../../utils/pagination.utils';
+import { containsPattern, escapeLike } from '../../utils/like.utils';
 
 /** One outlet product joined with its product and stock. Money columns arrive as strings. */
 export interface OutletProductRow {
@@ -88,8 +89,9 @@ class OutletProductsRepository {
   private params(outletId: number, search?: string, category?: string) {
     return {
       outletId,
-      like: search ? `%${search}%` : undefined,
-      category: category ?? undefined,
+      like: search ? containsPattern(search) : undefined,
+      // ILIKE without wildcards is a case-insensitive exact match, so a category of "%" must not match all.
+      category: category ? escapeLike(category) : undefined,
     };
   }
 
